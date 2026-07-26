@@ -1,0 +1,1404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AmmoFacts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#17181A;
+    --panel:#1e2022;
+    --panel-2:#25282b;
+    --panel-3:#2c2f32;
+    --line:#34373a;
+    --brass:#c9a15e;
+    --brass-dim:#7d6a45;
+    --orange:#ff5a1f;
+    --hot:#ffe9c9;
+    --steel:#dfe3e6;
+    --steel-dim:#6d7378;
+    --muted:#9aa0a5;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--steel);
+    font-family:'IBM Plex Sans', sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  ::selection{background:var(--orange); color:#17181A;}
+
+  header{
+    padding:26px 32px 18px;
+    border-bottom:1px solid var(--line);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:16px;
+  }
+  .logo-wrap{ color:var(--steel); }
+  .logo-svg{ display:block; height:52px; width:auto; }
+  .tagline{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin-top:6px;
+  }
+  .header-right{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--steel-dim);
+    letter-spacing:1px;
+    text-align:right;
+  }
+  .header-right span{color:var(--brass);}
+
+  .filter-section{
+    padding:20px 32px 24px;
+    border-bottom:1px solid var(--line);
+    background:var(--panel);
+  }
+  .filter-group{ margin-top:16px; }
+  .filter-group:first-child{ margin-top:0; }
+  .filter-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    color:var(--steel-dim);
+    margin-bottom:10px;
+  }
+  .pill-row{ display:flex; gap:10px; flex-wrap:wrap; }
+  .pill{
+    font-family:'Big Shoulders Display', sans-serif;
+    font-weight:700;
+    font-size:15px;
+    letter-spacing:0.5px;
+    text-transform:uppercase;
+    padding:8px 20px;
+    border-radius:2px;
+    border:1px solid var(--line);
+    background:transparent;
+    color:var(--muted);
+    cursor:pointer;
+    transition:all .15s ease;
+  }
+  .pill:hover{border-color:var(--brass); color:var(--steel);}
+  .pill.active{ background:var(--orange); border-color:var(--orange); color:#191100; }
+  .pill.small{ font-size:13px; padding:7px 16px; }
+  .refine-row{ margin-top:14px; display:flex; gap:12px; flex-wrap:wrap; align-items:center; min-height:0; }
+  .refine-row.hidden{display:none;}
+  select.refine{
+    font-family:'IBM Plex Sans', sans-serif;
+    font-size:13px;
+    background:var(--panel-2);
+    color:var(--steel);
+    border:1px solid var(--line);
+    padding:8px 12px;
+    border-radius:2px;
+    cursor:pointer;
+  }
+  .clear-link{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--brass);
+    cursor:pointer;
+    text-decoration:underline;
+    text-underline-offset:3px;
+  }
+
+  main{padding:8px 0 60px;}
+  .category-row{ border-bottom:1px solid var(--line); padding:26px 32px 22px; }
+  .category-head{ display:flex; align-items:baseline; gap:12px; margin-bottom:16px; }
+  .category-head h2{
+    font-family:'Big Shoulders Display', sans-serif;
+    font-weight:800;
+    font-size:24px;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    margin:0;
+    color:var(--steel);
+  }
+  .category-count{ font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--steel-dim); }
+  .cartridge-track{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:flex-end;
+    gap:22px 22px;
+    padding:10px 4px 6px;
+  }
+
+  .cart-item{
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    flex-shrink:0;
+    cursor:pointer;
+    transition:opacity .25s ease, filter .25s ease;
+  }
+  .cart-item:hover .cart-name{color:var(--brass);}
+  .cart-item.dimmed{ opacity:.20; filter:grayscale(1); }
+  .cart-item.dimmed:hover{opacity:.45;}
+  .cart-item svg{display:block;}
+  .cart-stage{
+    display:flex;
+    align-items:flex-end;
+    justify-content:center;
+    flex-shrink:0;
+    /* height is set inline per-row from ROW_MAX_PX (the .50 BMG's rendered height) so every
+       cartridge — and every wrapped row — shares one consistent baseline, no scrolling needed */
+  }
+  .cart-item .rail{ width:100%; height:2px; background:var(--line); margin-top:2px; flex-shrink:0; }
+  .cart-name{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    text-align:center;
+    color:var(--muted);
+    letter-spacing:.2px;
+    width:88px;
+    line-height:1.25;
+    transition:color .15s ease;
+    height:28px;
+    margin-top:8px;
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    flex-shrink:0;
+  }
+
+  .tooltip{
+    position:fixed; z-index:50;
+    background:var(--panel-2);
+    border:1px solid var(--brass-dim);
+    border-radius:3px;
+    padding:12px 14px;
+    width:200px;
+    pointer-events:none;
+    box-shadow:0 8px 24px rgba(0,0,0,.5);
+    opacity:0; transform:translateY(4px);
+    transition:opacity .12s ease, transform .12s ease;
+  }
+  .tooltip.show{opacity:1; transform:translateY(0);}
+  .tooltip .t-name{
+    font-family:'Big Shoulders Display', sans-serif; font-weight:700;
+    font-size:16px; color:var(--steel); text-transform:uppercase; letter-spacing:.5px; margin-bottom:8px;
+  }
+  .tooltip .t-row{ font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--muted); display:flex; justify-content:space-between; margin-bottom:3px; gap:10px;}
+  .tooltip .t-row b{color:var(--brass); font-weight:500; text-align:right;}
+
+  .overlay{ position:fixed; inset:0; background:rgba(8,8,8,.65); z-index:80; display:none; }
+  .overlay.show{display:block;}
+  .detail-panel{
+    position:fixed; top:0; right:0; height:100%; width:min(760px, 96vw);
+    background:var(--panel); border-left:1px solid var(--line);
+    z-index:90; transform:translateX(100%); transition:transform .25s ease;
+    padding:28px 30px 60px; overflow-y:auto;
+  }
+  .detail-panel.show{transform:translateX(0);}
+  .detail-panel .close-btn{
+    font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--muted);
+    cursor:pointer; letter-spacing:1px; text-transform:uppercase;
+  }
+  .detail-panel h3{
+    font-family:'Big Shoulders Display', sans-serif; font-weight:800; font-size:34px; text-transform:uppercase;
+    margin:16px 0 2px; color:var(--steel); line-height:1;
+  }
+  .detail-panel h3 .aka-tag{
+    display:inline-block;
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:500;
+    font-size:14px;
+    text-transform:none;
+    letter-spacing:.2px;
+    color:var(--steel-dim);
+    margin-left:10px;
+    vertical-align:middle;
+  }
+  .cat-tag{
+    font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--brass);
+    letter-spacing:1.5px; text-transform:uppercase;
+  }
+  .years-line{ font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--steel-dim); margin-top:6px;}
+
+  .drawing-wrap{
+    background:var(--panel-2); border:1px solid var(--line); border-radius:4px;
+    margin-top:20px; padding:22px 18px; display:flex; flex-direction:column;
+    align-items:center; gap:14px;
+  }
+  .drawing-note{ font-family:'IBM Plex Mono', monospace; font-size:10px; color:var(--steel-dim); margin-top:6px; text-align:center;}
+  .dim-chip-row{ display:flex; flex-wrap:wrap; gap:8px; justify-content:center; }
+  .dim-chip{
+    font-family:'IBM Plex Mono', monospace; font-size:11.5px; color:var(--brass);
+    background:var(--panel-3); border:1px solid var(--brass-dim);
+    padding:6px 12px; border-radius:2px; letter-spacing:.3px; white-space:nowrap;
+  }
+
+  .section-label{
+    font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:1.5px; text-transform:uppercase;
+    color:var(--steel-dim); margin:24px 0 10px; border-bottom:1px solid var(--line); padding-bottom:6px;
+  }
+  table.ballistics{ width:100%; border-collapse:collapse; font-family:'IBM Plex Mono', monospace; font-size:12px; }
+  table.ballistics th{ text-align:left; color:var(--steel-dim); font-weight:500; padding:6px 4px; border-bottom:1px solid var(--line); font-size:10.5px; letter-spacing:.5px; text-transform:uppercase;}
+  table.ballistics td{ padding:7px 4px; border-bottom:1px solid var(--line); color:var(--steel); }
+
+  .tag-list{ display:flex; flex-wrap:wrap; gap:6px; }
+  .tag-chip{
+    font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--steel);
+    background:var(--panel-3); border:1px solid var(--line); padding:5px 10px; border-radius:2px;
+  }
+  .tag-chip.weight{ color:var(--brass); border-color:var(--brass-dim); }
+  .history-text{ font-size:13.5px; line-height:1.7; color:var(--steel); margin-top:2px;}
+
+  .site-footer{ padding:30px 32px 44px; border-top:1px solid var(--line); background:var(--panel); }
+  .disclaimer{
+    max-width:760px; margin:0 auto; text-align:center;
+    font-family:'IBM Plex Mono', monospace; font-size:11px; line-height:1.8; color:var(--steel-dim);
+  }
+  .disclaimer .d-label{ color:var(--brass); text-transform:uppercase; letter-spacing:2px; font-weight:600; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-wrap">
+    <div id="logoHolder"></div>
+    <div class="tagline">The story behind every round</div>
+  </div>
+  <div class="header-right">
+    ammofacts.com<br>
+    <span>4</span> categories &middot; <span id="totalCount">0</span> rounds catalogued
+  </div>
+</header>
+
+<div class="filter-section">
+  <div class="filter-group">
+    <div class="filter-label">Filter by purpose</div>
+    <div class="pill-row" id="pillRow"></div>
+    <div class="refine-row hidden" id="refineRow"></div>
+  </div>
+  <div class="filter-group">
+    <div class="filter-label">Filter by ignition</div>
+    <div class="pill-row" id="ignitionRow"></div>
+  </div>
+  <div class="filter-group">
+    <div class="filter-label">Filter by design</div>
+    <div class="pill-row" id="wallRow"></div>
+  </div>
+</div>
+
+<main id="rows"></main>
+
+<footer class="site-footer">
+  <div class="disclaimer">
+    <span class="d-label">Disclaimer</span><br><br>
+    AmmoFacts is a hobby project, built and maintained for informational purposes only. While accuracy is
+    always the goal, information on this site can be incomplete or incorrect. Please use it with caution,
+    and consult a certified gunsmith or other qualified professional for any technical questions.
+  </div>
+</footer>
+
+<div class="tooltip" id="tooltip"></div>
+<div class="overlay" id="overlay"></div>
+<div class="detail-panel" id="detailPanel">
+  <div class="close-btn" id="closeDetail">&larr; Close</div>
+  <div id="detailBody"></div>
+</div>
+
+<script>
+/* =========================================================
+   LOGO — hand-built rectilinear "stencil" wordmark.
+   The A's crossbar, the F's lower bar, and the t's crossbar are
+   NOT drawn as letter strokes — they're omitted from the letterforms
+   entirely, and a bright, high-contrast bullet trail running behind
+   the whole word at that exact height fills in for all three.
+   (Built with layered strokes/shapes instead of an SVG <filter> —
+   a <filter> region computed off a perfectly flat line's zero-height
+   bounding box can collapse to nothing and silently drop the element.)
+========================================================= */
+function buildLogo(){
+  const baseline=54, top=6, xTop=22, barY=35, tTop=12;
+  const letters = [
+    {w:40, path:`M20,${top} L2,${baseline} M20,${top} L38,${baseline}`}, // A (crossbar omitted)
+    {w:38, path:`M3,${baseline} L3,${xTop} L16,${xTop} L16,${baseline} M16,${xTop} L29,${xTop} L29,${baseline}`}, // m
+    {w:38, path:`M3,${baseline} L3,${xTop} L16,${xTop} L16,${baseline} M16,${xTop} L29,${xTop} L29,${baseline}`}, // m
+    {w:30, path:`M6,${xTop} L24,${xTop} L30,${xTop+6} L30,${baseline-6} L24,${baseline} L6,${baseline} L0,${baseline-6} L0,${xTop+6} Z`}, // o
+    {w:32, path:`M4,${top} L4,${baseline} M4,${top} L30,${top}`}, // F (lower bar omitted)
+    {w:28, path:`M20,18 L20,${baseline} M15,${xTop} L5,${xTop} L0,${xTop+5} L0,${baseline-5} L5,${baseline} L15,${baseline} L20,${baseline-5} L20,${xTop+5} Z`}, // a
+    {w:26, path:`M22,${xTop+4} L15,${xTop} L7,${xTop} L2,${xTop+5} L2,${baseline-5} L7,${baseline} L15,${baseline} L22,${baseline-4}`}, // c
+    {w:24, path:`M12,${tTop} L12,${baseline}`}, // t (crossbar omitted)
+    {w:26, path:`M17,${xTop+3} L3,${xTop+3} L3,${(xTop+baseline)/2} L17,${(xTop+baseline)/2} L17,${baseline-3} L3,${baseline-3}`}, // s
+  ];
+  const gap=8;
+  let x=0;
+  const groups = letters.map(l=>{
+    const g = `<g transform="translate(${x},0)"><path d="${l.path}"/></g>`;
+    x += l.w+gap;
+    return g;
+  }).join('');
+  const totalW = x - gap;
+  const bulletX = totalW - 26; // bullet sits just past the "t"
+
+  return `
+  <svg class="logo-svg" viewBox="-16 -4 ${totalW+46} 64" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="trailGrad" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#ff5a1f" stop-opacity="0"/>
+        <stop offset="55%" stop-color="#ff5a1f" stop-opacity=".8"/>
+        <stop offset="88%" stop-color="#ffb347" stop-opacity="1"/>
+        <stop offset="100%" stop-color="#fff6e8"/>
+      </linearGradient>
+      <radialGradient id="bulletGrad" cx="35%" cy="35%" r="70%">
+        <stop offset="0%" stop-color="#fff6e8"/>
+        <stop offset="45%" stop-color="#ffcf8f"/>
+        <stop offset="100%" stop-color="#c9781f"/>
+      </radialGradient>
+    </defs>
+
+    <g fill="none" stroke="#dfe3e6" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round">
+      ${groups}
+    </g>
+
+    <!-- layered glow (no SVG filter — just stacked, widening, low-opacity strokes) -->
+    <line x1="-16" y1="${barY}" x2="${bulletX+14}" y2="${barY}" stroke="#ff5a1f" stroke-width="14" stroke-linecap="round" opacity="0.16"/>
+    <line x1="-16" y1="${barY}" x2="${bulletX+14}" y2="${barY}" stroke="#ff5a1f" stroke-width="8" stroke-linecap="round" opacity="0.30"/>
+    <line x1="-16" y1="${barY}" x2="${bulletX+14}" y2="${barY}" stroke="url(#trailGrad)" stroke-width="3.2" stroke-linecap="round"/>
+
+    <!-- bullet: soft halo (layered, no filter) + bright core -->
+    <ellipse cx="${bulletX}" cy="${barY}" rx="17" ry="12" fill="#ff5a1f" opacity="0.20"/>
+    <ellipse cx="${bulletX}" cy="${barY}" rx="11" ry="8" fill="#ffb347" opacity="0.35"/>
+    <rect x="${bulletX-9}" y="${barY-5}" width="13" height="10" rx="1.5" fill="url(#bulletGrad)"/>
+    <polygon points="${bulletX+4},${barY-5} ${bulletX+18},${barY} ${bulletX+4},${barY+5}" fill="url(#bulletGrad)"/>
+  </svg>`;
+}
+document.getElementById('logoHolder').innerHTML = buildLogo();
+
+/* =========================================================
+   DATA
+   Dimensions are nominal SAAMI/CIP-style reference figures in mm,
+   used to draw each silhouette to true relative scale (both height
+   AND width) against every other round on the site. Internal case
+   geometry (shoulder/neck placement) is illustrative. For shotgun
+   shells, bulletDiam holds the nominal bore diameter.
+========================================================= */
+const CARTRIDGES = [
+{id:'223rem',name:'.223 Remington',cat:'rifle',type:'bottleneck',ignition:'centerfire',
+ dims:{caseLength:44.7,oal:57.4,bulletDiam:5.69,baseDiam:9.58,rimDiam:9.60,shoulderDiam:8.60,neckDiam:6.43},
+ origMfr:'Remington',parent:'.222 Remington',
+ year:1964,through:'current',uses:['military-le','hunting','competition','self-defense'],game:['varmint'],
+ weights:['40 gr','55 gr','62 gr','69 gr','77 gr'],
+ manufacturers:['Federal','Winchester','Hornady','PMC','Remington'],
+ firearms:['AR-15 / M16 family','Ruger Mini-14','Remington 700 (varmint)','Bushmaster carbines'],
+ history:'Developed by Remington for a small-bore military rifle project in the early 1960s, it was standardized alongside the AR-15 platform and became the most common centerfire rifle cartridge in the U.S. Its near-twin, 5.56x45mm NATO, is loaded to higher pressure for military service rifles.',
+ ballistics:{kind:'rifle',load:'55gr FMJ',rows:[{r:'Muzzle',v:'3240',e:'1282'},{r:'100 yd',v:'2877',e:'1011'},{r:'200 yd',v:'2543',e:'790'}]}},
+{id:'556nato',name:'5.56x45mm NATO',cat:'rifle',type:'bottleneck',ignition:'centerfire',
+ dims:{caseLength:44.7,oal:57.4,bulletDiam:5.70,baseDiam:9.58,rimDiam:9.60,shoulderDiam:9.00,neckDiam:6.43},
+ origMfr:'FN Herstal',parent:'.223 Remington',
+ year:1980,through:'current',uses:['military-le','self-defense','competition'],game:[],
+ weights:['55 gr M193','62 gr M855','77 gr OTM'],
+ manufacturers:['Federal (Lake City)','Winchester (Lake City)','PMC','IMI'],
+ firearms:['M16 rifle','M4 Carbine','AR-15 pattern rifles'],
+ history:'Standardized by NATO in 1980 after Belgium\u2019s FN Herstal submitted its SS109 loading \u2014 a heavier 62-grain steel-penetrator bullet chosen over the U.S. military\u2019s original 55-grain M193 \u2014 to meet a requirement that it punch through a steel helmet at 600 meters. The case itself had already been in U.S. service since 1963 as the M193 round for the M16, and the near-identical .223 Remington remains its civilian commercial counterpart today.',
+ ballistics:{kind:'rifle',load:'62gr M855',rows:[{r:'Muzzle',v:'3020',e:'1256'},{r:'100 yd',v:'2700',e:'1004'},{r:'200 yd',v:'2400',e:'793'}]}},
+{id:'22hornet',name:'.22 Hornet',cat:'rifle',type:'bottleneck',rimmed:true,ignition:'centerfire',
+ dims:{caseLength:35.1,oal:44.5,bulletDiam:5.69,baseDiam:7.87,rimDiam:8.60,shoulderDiam:7.09,neckDiam:6.20},
+ origMfr:'Winchester',parent:'.22 WCF',
+ year:1930,through:'current',uses:['hunting'],game:['varmint','small-game'],
+ weights:['35 gr','40 gr','45 gr'],
+ manufacturers:['Hornady','Winchester','Remington'],
+ firearms:['Savage Model 25','CZ 527','Ruger No. 1'],
+ history:'One of the earliest small varmint cartridges, developed in the early 1930s from a 19th-century blackpowder case necked down for smokeless powder. It remains a quiet, low-recoil choice for pest and small-game hunting.',
+ ballistics:{kind:'rifle',load:'45gr SP',rows:[{r:'Muzzle',v:'2690',e:'723'},{r:'100 yd',v:'2042',e:'417'},{r:'200 yd',v:'1620',e:'262'}]}},
+{id:'243win',name:'.243 Winchester',cat:'rifle',type:'bottleneck',ignition:'centerfire',
+ dims:{caseLength:51.8,oal:68.6,bulletDiam:6.17,baseDiam:11.94,rimDiam:11.94,shoulderDiam:10.49,neckDiam:6.94},
+ origMfr:'Winchester',parent:'.308 Winchester',
+ year:1955,through:'current',uses:['hunting','competition'],game:['deer','varmint'],
+ weights:['55 gr','80 gr','95 gr','100 gr'],
+ manufacturers:['Winchester','Federal','Hornady','Nosler'],
+ firearms:['Winchester Model 70','Remington 700','Savage 110'],
+ history:'Introduced by Winchester in 1955 on a necked-down .308 case, it was built to do double duty on varmints with light bullets and deer-sized game with heavier ones, and quickly became a favorite among hunters wary of heavy recoil.',
+ ballistics:{kind:'rifle',load:'95gr SP',rows:[{r:'Muzzle',v:'3100',e:'2021'},{r:'100 yd',v:'2850',e:'1712'},{r:'200 yd',v:'2613',e:'1440'}]}},
+{id:'308win',name:'.308 Winchester',cat:'rifle',type:'bottleneck',ignition:'centerfire',
+ dims:{caseLength:51.2,oal:71.1,bulletDiam:7.82,baseDiam:11.96,rimDiam:11.96,shoulderDiam:11.15,neckDiam:8.53},
+ origMfr:'Winchester',parent:'.300 Savage',
+ year:1952,through:'current',uses:['military-le','hunting','competition','self-defense'],game:['deer','elk'],
+ weights:['125 gr','147 gr','150 gr','168 gr','175 gr'],
+ manufacturers:['Federal','Winchester','Hornady','Lapua','PMC'],
+ firearms:['M14 / M1A','FN FAL','Remington 700','Winchester Model 70'],
+ history:'Commercialized by Winchester in 1952, it is the civilian version of the 7.62x51mm NATO military round adopted the following year. Its accuracy and manageable recoil made it a long-running standard for hunting, sniping, and competition.',
+ ballistics:{kind:'rifle',load:'150gr SP',rows:[{r:'Muzzle',v:'2820',e:'2648'},{r:'100 yd',v:'2533',e:'2137'},{r:'200 yd',v:'2263',e:'1705'}]}},
+{id:'762nato',name:'7.62x51mm NATO',cat:'rifle',type:'bottleneck',ignition:'centerfire',
+ dims:{caseLength:51.2,oal:71.1,bulletDiam:7.82,baseDiam:11.94,rimDiam:12.01,shoulderDiam:11.53,neckDiam:8.77},
+ origMfr:'Frankford Arsenal',parent:'.300 Savage',
+ year:1954,through:'current',uses:['military-le','self-defense','hunting','competition'],game:['deer','elk'],
+ weights:['147 gr M80','168 gr Match','175 gr Match'],
+ manufacturers:['Federal (Lake City)','Winchester (Lake City)','IMI','PPU'],
+ firearms:['M14 rifle','M60 machine gun','FN FAL','HK G3'],
+ history:'Developed at Frankford Arsenal between 1944 and 1949 by shortening the .30-06 Springfield case along lines pioneered by the .300 Savage, it was adopted by NATO in 1954 to give member militaries a lighter, more compact alternative to full-length .30-caliber battle rifle cartridges. Winchester had already begun selling a civilian version two years earlier as the .308 Winchester, and the two remain close enough that most rifles chambered for one can safely fire the other.',
+ ballistics:{kind:'rifle',load:'147gr M80 Ball',rows:[{r:'Muzzle',v:'2750',e:'2468'},{r:'100 yd',v:'2467',e:'1988'},{r:'200 yd',v:'2205',e:'1588'}]}},
+{id:'762x39',name:'7.62x39mm',cat:'rifle',type:'bottleneck',ignition:'centerfire',
+ nose:'round',
+ aka:'7.62 Soviet',
+ dims:{caseLength:38.7,oal:56.0,bulletDiam:7.92,baseDiam:11.35,rimDiam:11.35,shoulderDiam:10.07,neckDiam:8.60},
+ origMfr:'Soviet State Arsenal (NII-44)',parent:null,
+ year:1943,through:'current',uses:['military-le','hunting'],game:['deer'],
+ weights:['122 gr','123 gr','154 gr'],
+ manufacturers:['Wolf','Tula','Federal','Hornady'],
+ firearms:['AK-47 / AKM','SKS','Ruger Mini-30'],
+ history:'Designed in the Soviet Union during the Second World War, it paired a shortened, tapered case with a medium-power intermediate load and went on to arm the AK-47 and SKS, becoming one of the most widely produced military cartridges in history.',
+ ballistics:{kind:'rifle',load:'123gr FMJ',rows:[{r:'Muzzle',v:'2350',e:'1509'},{r:'100 yd',v:'2050',e:'1148'},{r:'200 yd',v:'1780',e:'865'}]}},
+{id:'3006',name:'.30-06 Springfield',cat:'rifle',type:'bottleneck',ignition:'centerfire',
+ aka:'7.62\u00d763mm',
+ dims:{caseLength:63.3,oal:84.8,bulletDiam:7.82,baseDiam:12.01,rimDiam:12.01,shoulderDiam:11.15,neckDiam:8.61},
+ origMfr:'Springfield Armory',parent:'.30-03 Springfield',
+ year:1906,through:'current',uses:['military-le','hunting'],game:['deer','elk','bear'],
+ weights:['125 gr','150 gr','165 gr','180 gr','220 gr'],
+ manufacturers:['Federal','Winchester','Remington','Hornady'],
+ firearms:['M1 Garand','Springfield Model 1903','Remington 700','Winchester Model 70'],
+ history:'Adopted by the U.S. Army in 1906, it served through both World Wars and Korea before being replaced as a service round, but it never left the hunting fields — its broad range of factory bullet weights still makes it a do-everything big-game cartridge.',
+ ballistics:{kind:'rifle',load:'150gr SP',rows:[{r:'Muzzle',v:'2910',e:'2820'},{r:'100 yd',v:'2617',e:'2281'},{r:'200 yd',v:'2342',e:'1827'}]}},
+{id:'270win',name:'.270 Winchester',cat:'rifle',type:'bottleneck',ignition:'centerfire',
+ dims:{caseLength:64.5,oal:84.8,bulletDiam:6.83,baseDiam:12.01,rimDiam:12.01,shoulderDiam:11.15,neckDiam:7.65},
+ origMfr:'Winchester',parent:'.30-06 Springfield',
+ year:1925,through:'current',uses:['hunting'],game:['deer','elk'],
+ weights:['130 gr','140 gr','150 gr'],
+ manufacturers:['Winchester','Federal','Hornady','Nosler'],
+ firearms:['Winchester Model 70','Remington 700','Ruger M77'],
+ history:'Introduced alongside the Winchester Model 70, it necks the .30-06 case down to a fast, flat-shooting .277-caliber bullet. Its long-range reputation was cemented in large part by outdoor writer Jack O\u2019Connor, who favored it for decades.',
+ ballistics:{kind:'rifle',load:'130gr SP',rows:[{r:'Muzzle',v:'3060',e:'2702'},{r:'100 yd',v:'2776',e:'2225'},{r:'200 yd',v:'2510',e:'1818'}]}},
+{id:'65creed',name:'6.5 Creedmoor',cat:'rifle',type:'bottleneck',ignition:'centerfire',
+ dims:{caseLength:48.8,oal:71.8,bulletDiam:6.71,baseDiam:11.94,rimDiam:11.94,shoulderDiam:11.18,neckDiam:7.44},
+ origMfr:'Hornady',parent:'.30 Thompson Center',
+ year:2007,through:'current',uses:['hunting','competition'],game:['deer'],
+ weights:['120 gr','129 gr','140 gr','147 gr'],
+ manufacturers:['Hornady','Federal','Nosler'],
+ firearms:['Ruger Precision Rifle','Bergara B-14','Savage 110'],
+ history:'Developed by Hornady in the mid-2000s specifically for long-range target shooters, it pairs a short, efficient case with sleek, high-ballistic-coefficient bullets. It crossed over into hunting quickly thanks to mild recoil and flat trajectory.',
+ ballistics:{kind:'rifle',load:'140gr ELD',rows:[{r:'Muzzle',v:'2700',e:'2266'},{r:'100 yd',v:'2525',e:'1983'},{r:'200 yd',v:'2357',e:'1727'}]}},
+{id:'7rm',name:'7mm Remington Magnum',cat:'rifle',type:'bottleneck',ignition:'centerfire',
+ dims:{caseLength:64.3,oal:84.8,bulletDiam:7.21,baseDiam:13.0,rimDiam:12.62,shoulderDiam:11.68,neckDiam:7.92},
+ origMfr:'Remington',parent:'.375 H&amp;H Magnum',
+ year:1962,through:'current',uses:['hunting'],game:['elk','bear'],
+ weights:['139 gr','150 gr','160 gr','175 gr'],
+ manufacturers:['Remington','Federal','Nosler','Hornady'],
+ firearms:['Remington 700','Browning X-Bolt','Weatherby Mark V'],
+ history:'Released by Remington in 1962 on a shortened, belted .375 H&H case, it offered magnum velocity in a standard-length action and quickly became one of the best-selling magnum cartridges for elk and other large western game.',
+ ballistics:{kind:'rifle',load:'150gr SP',rows:[{r:'Muzzle',v:'3110',e:'3221'},{r:'100 yd',v:'2830',e:'2667'},{r:'200 yd',v:'2568',e:'2196'}]}},
+{id:'300wm',name:'.300 Winchester Magnum',cat:'rifle',type:'bottleneck',ignition:'centerfire',
+ dims:{caseLength:66.5,oal:84.8,bulletDiam:7.82,baseDiam:13.03,rimDiam:12.62,shoulderDiam:11.96,neckDiam:8.53},
+ origMfr:'Winchester',parent:'.375 H&amp;H Magnum',
+ year:1963,through:'current',uses:['hunting','military-le'],game:['elk','moose','bear'],
+ weights:['150 gr','165 gr','180 gr','200 gr','220 gr'],
+ manufacturers:['Federal','Winchester','Hornady','Nosler'],
+ firearms:['Remington 700','Winchester Model 70','Browning X-Bolt'],
+ history:'Introduced in 1963, it squeezed a large powder charge into a standard-length action by using a short neck and long body. It became a favorite of long-range hunters and was later adopted for military and police sniper use.',
+ ballistics:{kind:'rifle',load:'180gr SP',rows:[{r:'Muzzle',v:'2960',e:'3501'},{r:'100 yd',v:'2745',e:'3011'},{r:'200 yd',v:'2540',e:'2578'}]}},
+{id:'338lap',name:'.338 Lapua Magnum',cat:'rifle',type:'bottleneck',ignition:'centerfire',
+ dims:{caseLength:69.2,oal:93.5,bulletDiam:8.61,baseDiam:14.93,rimDiam:14.93,shoulderDiam:13.10,neckDiam:9.53},
+ origMfr:'Lapua',parent:'.416 Rigby',
+ year:1989,through:'current',uses:['military-le','hunting','competition'],game:['dangerous-game'],
+ weights:['250 gr','285 gr','300 gr'],
+ manufacturers:['Lapua','Federal','Hornady'],
+ firearms:['Accuracy International AWM','Barrett MRAD'],
+ history:'Developed in the late 1980s by Lapua working with U.S. gunmakers, it was built to defeat body armor at extreme range for military snipers and has since become a benchmark long-range and dangerous-game cartridge.',
+ ballistics:{kind:'rifle',load:'250gr HPBT',rows:[{r:'Muzzle',v:'2963',e:'4475'},{r:'300 yd',v:'2691',e:'3702'},{r:'600 yd',v:'2073',e:'2189'}]}},
+{id:'50bmg',name:'.50 BMG',cat:'rifle',type:'bottleneck',ignition:'centerfire',
+ aka:'12.7\u00d799mm NATO',
+ dims:{caseLength:99.0,oal:138.0,bulletDiam:12.95,baseDiam:20.42,rimDiam:20.42,shoulderDiam:18.03,neckDiam:13.82},
+ origMfr:'Winchester',parent:'.30-06 Springfield',
+ year:1918,through:'current',uses:['military-le','competition'],game:[],
+ weights:['647 gr','660 gr','750 gr'],
+ manufacturers:['Federal','Hornady','Barnes'],
+ firearms:['M2 Browning machine gun','Barrett M82 / M107'],
+ history:'Scaled up from the .30-06 at the request of General John Pershing near the end of the First World War for a new heavy machine gun, it entered service in the 1920s and later became the round of choice for long-range anti-materiel rifles.',
+ ballistics:{kind:'rifle',load:'660gr FMJ',rows:[{r:'Muzzle',v:'2910',e:'12408'},{r:'500 yd',v:'2367',e:'8228'},{r:'1000 yd',v:'1874',e:'5150'}]}},
+{id:'3030win',name:'.30-30 Winchester',cat:'rifle',type:'bottleneck',rimmed:true,ignition:'centerfire',
+ nose:'round',
+ aka:'.30 WCF',
+ dims:{caseLength:51.8,oal:64.8,bulletDiam:7.82,baseDiam:10.72,rimDiam:12.85,shoulderDiam:10.19,neckDiam:8.38},
+ origMfr:'Winchester',parent:'.38-55 Winchester',
+ year:1895,through:'current',uses:['hunting'],game:['deer','bear'],
+ weights:['150 gr','160 gr','170 gr'],
+ manufacturers:['Winchester','Federal','Remington','Hornady'],
+ firearms:['Winchester Model 94','Marlin 336','Savage Model 99'],
+ history:'Introduced by Winchester in 1895 alongside its Model 1894 lever-action, it was the first sporting cartridge loaded from the factory with smokeless powder. Mild recoil, quick handling in brush and timber, and a century of proven deer-killing performance have made it the archetypal American lever-gun hunting round.',
+ ballistics:{kind:'rifle',load:'150gr SP',rows:[{r:'Muzzle',v:'2390',e:'1902'},{r:'100 yd',v:'2018',e:'1356'},{r:'200 yd',v:'1684',e:'945'}]}},
+{id:'350legend',name:'.350 Legend',cat:'rifle',type:'straight',ignition:'centerfire',
+ aka:'9\u00d743mmRB',
+ dims:{caseLength:43.4,oal:57.4,bulletDiam:9.07,baseDiam:9.91,rimDiam:9.60},
+ origMfr:'Winchester',parent:null,
+ year:2019,through:'current',uses:['hunting'],game:['deer','bear'],
+ weights:['145 gr','150 gr','160 gr','180 gr'],
+ manufacturers:['Winchester','Federal','Hornady','Browning'],
+ firearms:['Winchester XPR','Ruger American Ranch','CMMG Resolute','Savage Axis'],
+ history:'Introduced by Winchester Ammunition in 2019 and marketed as the world\u2019s fastest straight-walled hunting cartridge, it was purpose-built for the growing patchwork of Midwestern states that restrict rifle deer hunting to straight-walled cases. Sharing the .223 Remington\u2019s rim and case-head diameter lets it run through AR-platform rifles with just a barrel and bolt swap.',
+ ballistics:{kind:'rifle',load:'150gr Deer Season XP',rows:[{r:'Muzzle',v:'2325',e:'1800'},{r:'100 yd',v:'1970',e:'1290'},{r:'200 yd',v:'1660',e:'920'}]}},
+{id:'400legend',name:'.400 Legend',cat:'rifle',type:'straight',ignition:'centerfire',
+ nose:'round',
+ aka:'10\u00d742mmRB',
+ dims:{caseLength:41.9,oal:57.4,bulletDiam:10.17,baseDiam:11.18,rimDiam:10.72},
+ origMfr:'Winchester',parent:null,
+ year:2023,through:'current',uses:['hunting'],game:['deer','bear'],
+ weights:['190 gr','215 gr','300 gr (subsonic)'],
+ manufacturers:['Winchester'],
+ firearms:['Winchester XPR','Browning X-Bolt','Savage 110'],
+ history:'Released by Winchester in 2023 as a larger-bore companion to the .350 Legend, it shares that cartridge\u2019s rebated-rim case design and AR-15-length overall dimension but steps up to a .400-caliber bullet, giving straight-wall-state hunters more retained energy and penetration at moderate range without giving up compatibility with modern sporting rifles.',
+ ballistics:{kind:'rifle',load:'215gr Power-Point',rows:[{r:'Muzzle',v:'2250',e:'2416'},{r:'100 yd',v:'1900',e:'1724'},{r:'200 yd',v:'1540',e:'1132'}]}},
+{id:'360buckhammer',name:'.360 Buckhammer',cat:'rifle',type:'straight',rimmed:true,ignition:'centerfire',
+ nose:'round',
+ aka:'9.1\u00d746mmR',
+ dims:{caseLength:45.7,oal:61.0,bulletDiam:9.09,baseDiam:10.66,rimDiam:12.85},
+ origMfr:'Remington',parent:'.30-30 Winchester',
+ year:2022,through:'current',uses:['hunting'],game:['deer','bear'],
+ weights:['180 gr','200 gr'],
+ manufacturers:['Remington','Federal'],
+ firearms:['Henry lever-actions','Rossi R95','single-shot break-actions'],
+ history:'Developed by Remington and introduced in 2023 in partnership with Henry Repeating Arms, it takes the .30-30 Winchester case and blows it out to a straight wall to satisfy straight-wall-only hunting regulations. Unlike the rimless, AR-oriented Legend cartridges, it keeps the .30-30\u2019s rim so it headspaces and feeds reliably through tubular-magazine lever guns.',
+ ballistics:{kind:'rifle',load:'180gr Core-Lokt SP',rows:[{r:'Muzzle',v:'2375',e:'2254'},{r:'100 yd',v:'1925',e:'1484'},{r:'200 yd',v:'1540',e:'947'}]}},
+{id:'450bushmaster',name:'.450 Bushmaster',cat:'rifle',type:'straight',ignition:'centerfire',
+ aka:'11.48\u00d743mmRB',
+ dims:{caseLength:43.2,oal:57.4,bulletDiam:11.48,baseDiam:12.70,rimDiam:12.01},
+ origMfr:'Bushmaster',parent:'.284 Winchester',
+ year:2007,through:'current',uses:['hunting'],game:['deer','bear'],
+ weights:['235 gr','245 gr','250 gr','260 gr','300 gr'],
+ manufacturers:['Hornady','Federal','Remington','Underwood'],
+ firearms:['Bushmaster AR-15 pattern rifles','Ruger AR-556 MPR','Savage Axis II'],
+ history:'Designed by Tim LeGendre and licensed to Bushmaster Firearms, it was built to deliver big-bore, short-range "thumper" performance from a semi-automatic AR-15-pattern rifle. A rebated rim lets the wide .452-caliber case headspace and feed off a standard AR bolt face, and it has become a benchmark round for straight-wall-cartridge deer hunting across the Midwest.',
+ ballistics:{kind:'rifle',load:'250gr FTX',rows:[{r:'Muzzle',v:'2200',e:'2686'},{r:'100 yd',v:'1830',e:'1860'},{r:'200 yd',v:'1508',e:'1263'}]}},
+
+{id:'222rem',name:'.222 Remington',cat:'rifle',type:'bottleneck',ignition:'centerfire',
+ aka:'Triple Deuce',
+ dims:{caseLength:43.2,oal:54.1,bulletDiam:5.69,baseDiam:9.55,rimDiam:9.60,shoulderDiam:9.07,neckDiam:6.43},
+ origMfr:'Remington',parent:null,
+ year:1950,through:'current',uses:['hunting','competition'],game:['varmint','small-game'],
+ weights:['40 gr','45 gr','50 gr'],
+ manufacturers:['Hornady','Nosler','Remington'],
+ firearms:['Remington 700','Sako Finnwolf','Anschutz 1730'],
+ history:'Designed in 1950 by Remington engineer Mike Walker as an entirely new case rather than a reworking of an older one, it dominated benchrest and varmint competition for decades on the strength of its accuracy. It went on to father nearly the whole family of small-bore .22 centerfires that followed, including the .222 Remington Magnum and, eventually, the .223 Remington.',
+ ballistics:{kind:'rifle',load:'50gr SP',rows:[{r:'Muzzle',v:'3140',e:'1095'},{r:'100 yd',v:'2800',e:'871'},{r:'200 yd',v:'2480',e:'683'}]}},
+{id:'22wcf',name:'.22 WCF',cat:'rifle',type:'bottleneck',rimmed:true,ignition:'centerfire',
+ nose:'round',
+ aka:'.22 Winchester Centerfire',
+ dims:{caseLength:35.3,oal:40.9,bulletDiam:5.79,baseDiam:7.49,rimDiam:8.69,shoulderDiam:7.06,neckDiam:6.12},
+ origMfr:'Winchester',parent:null,
+ year:1885,through:1936,uses:['hunting'],game:['small-game','varmint'],
+ weights:['45 gr'],
+ manufacturers:['None (discontinued 1936)'],
+ firearms:['Winchester Model 1885'],
+ history:'Introduced in 1885 for the single-shot Winchester Model 1885, it was among the first small-bore cartridges of the smokeless-powder transition, loaded with a 45-grain bullet at modest velocity. Winchester stopped making it in 1936, but wildcatters at Springfield Armory had already reworked its case a few years earlier into the .22 Hornet, so its design outlived the parent round itself.',
+ ballistics:{kind:'rifle',load:'45gr LFN',rows:[{r:'Muzzle',v:'1550',e:'240'}]}},
+{id:'300savage',name:'.300 Savage',cat:'rifle',type:'bottleneck',ignition:'centerfire',
+ dims:{caseLength:47.5,oal:66.0,bulletDiam:7.82,baseDiam:11.96,rimDiam:12.01,shoulderDiam:11.33,neckDiam:8.61},
+ origMfr:'Savage Arms',parent:'.250 Savage',
+ year:1920,through:'current',uses:['hunting'],game:['deer','elk'],
+ weights:['150 gr','180 gr'],
+ manufacturers:['Federal','Hornady','Remington'],
+ firearms:['Savage Model 99'],
+ history:'Introduced by Savage Arms in 1920 for its popular Model 99 lever-action, it squeezed near-.30-06 performance into a case short enough for a lever gun and became one of the most popular hunting rounds of its era. In the late 1940s the U.S. Army used its basic layout as a starting point for the experimental case Winchester would commercialize in 1952 as the .308 Winchester.',
+ ballistics:{kind:'rifle',load:'150gr SP',rows:[{r:'Muzzle',v:'2630',e:'2304'},{r:'100 yd',v:'2354',e:'1846'},{r:'200 yd',v:'2095',e:'1462'}]}},
+{id:'3003',name:'.30-03 Springfield',cat:'rifle',type:'bottleneck',ignition:'centerfire',
+ nose:'round',
+ dims:{caseLength:65.0,oal:85.0,bulletDiam:7.82,baseDiam:11.94,rimDiam:12.01,shoulderDiam:11.20,neckDiam:8.64},
+ origMfr:'Springfield Armory',parent:'.30-01 Springfield',
+ year:1903,through:1911,uses:['military-le'],game:[],
+ weights:['220 gr'],
+ manufacturers:['None (superseded by .30-06 in 1906)'],
+ firearms:['M1903 Springfield'],
+ history:'Adopted by the U.S. Army in 1903 alongside the new M1903 Springfield rifle, it fired a heavy 220-grain round-nose bullet and replaced the .30-40 Krag. It lasted barely three years in service: switching to a lighter, pointed spitzer bullet in 1906 required a shorter neck, and the reworked case was standardized as the .30-06 Springfield.',
+ ballistics:{kind:'rifle',load:'220gr RN',rows:[{r:'Muzzle',v:'2300',e:'2585'},{r:'100 yd',v:'2140',e:'2238'}]}},
+{id:'30tc',name:'.30 Thompson Center',cat:'rifle',type:'bottleneck',ignition:'centerfire',
+ dims:{caseLength:48.8,oal:67.6,bulletDiam:7.82,baseDiam:11.95,rimDiam:12.01,shoulderDiam:11.78,neckDiam:8.56},
+ origMfr:'Hornady',parent:null,
+ year:2007,through:'current',uses:['hunting'],game:['deer','elk'],
+ weights:['150 gr','165 gr'],
+ manufacturers:['Hornady'],
+ firearms:['Thompson/Center Icon'],
+ history:'Developed by Hornady for Thompson/Center Arms in 2007, it was built to match .30-06 performance in a case short enough for a .308-length action. Only a few years later, Hornady necked the same case down to 6.5mm to create the 6.5 Creedmoor, which became vastly more famous than its own parent.',
+ ballistics:{kind:'rifle',load:'150gr SST',rows:[{r:'Muzzle',v:'3000',e:'2999'},{r:'100 yd',v:'2772',e:'2560'}]}},
+{id:'375hh',name:'.375 H&amp;H Magnum',cat:'rifle',type:'bottleneck',ignition:'centerfire',
+ nose:'round',
+ aka:'.375 Belted Rimless Nitro Express',
+ dims:{caseLength:72.4,oal:91.4,bulletDiam:9.5,baseDiam:13.0,rimDiam:13.5,shoulderDiam:11.4,neckDiam:10.2},
+ origMfr:'Holland &amp; Holland',parent:null,
+ year:1912,through:'current',uses:['hunting'],game:['dangerous-game','bear'],
+ weights:['235 gr','270 gr','300 gr','350 gr'],
+ manufacturers:['Federal','Hornady','Norma','Barnes'],
+ firearms:['Winchester Model 70','CZ 550','Ruger Hawkeye Alaskan'],
+ history:'Introduced in 1912 by the London gunmaker Holland &amp; Holland, it was one of the first cartridges built with a belt around its base to headspace reliably despite a shoulder too gentle to do the job on its own. Effective on the largest game on earth and adopted worldwide, its case went on to father an entire generation of belted magnums, including the 7mm Remington Magnum and .300 Winchester Magnum.',
+ ballistics:{kind:'rifle',load:'300gr SP',rows:[{r:'Muzzle',v:'2530',e:'4266'},{r:'100 yd',v:'2280',e:'3464'},{r:'200 yd',v:'2040',e:'2773'}]}},
+{id:'416rigby',name:'.416 Rigby',cat:'rifle',type:'bottleneck',ignition:'centerfire',
+ nose:'round',
+ dims:{caseLength:73.7,oal:95.25,bulletDiam:10.57,baseDiam:14.96,rimDiam:14.99,shoulderDiam:13.72,neckDiam:11.33},
+ origMfr:'John Rigby &amp; Co.',parent:null,
+ year:1911,through:'current',uses:['hunting'],game:['dangerous-game'],
+ weights:['350 gr','400 gr','410 gr'],
+ manufacturers:['Federal','Hornady','Barnes'],
+ firearms:['John Rigby &amp; Co. bolt actions','CZ 550 Safari Magnum'],
+ history:'Designed in 1911 by the London firm John Rigby &amp; Co., it was the first cartridge to use a .416-inch bullet and one of the largest cases ever built for a bolt-action magazine rifle. Its huge, moderate-pressure case made it a favorite of professional hunters in Africa and India, and decades later it served as the parent case for the .338 Lapua Magnum.',
+ ballistics:{kind:'rifle',load:'410gr SP',rows:[{r:'Muzzle',v:'2370',e:'5115'},{r:'100 yd',v:'2150',e:'4210'}]}},
+{id:'3855win',name:'.38-55 Winchester',cat:'rifle',type:'straight',rimmed:true,ignition:'centerfire',
+ nose:'flat',
+ aka:'.38-55 Ballard',
+ dims:{caseLength:53.0,oal:64.8,bulletDiam:9.6,baseDiam:10.7,rimDiam:12.9},
+ origMfr:'Ballard Rifle &amp; Cartridge Co.',parent:null,
+ year:1884,through:'current',uses:['hunting','competition'],game:['deer'],
+ weights:['245 gr','255 gr'],
+ manufacturers:['Winchester','Black Hills','Starline (brass)'],
+ firearms:['Winchester Model 1894','Marlin 336 (reproduction chamberings)'],
+ history:'Introduced in 1884 by the Ballard Rifle &amp; Cartridge Company as a black-powder round and later marketed by Winchester for its Model 1894, it was a mainstay deer and target cartridge of the black-powder-to-smokeless transition era. Necked down, its case became the parent of the .30-30 Winchester and .32 Winchester Special, two rounds that would far outlive it in popularity.',
+ ballistics:{kind:'rifle',load:'255gr LFN',rows:[{r:'Muzzle',v:'1320',e:'987'},{r:'100 yd',v:'1190',e:'802'}]}},
+{id:'284win',name:'.284 Winchester',cat:'rifle',type:'bottleneck',ignition:'centerfire',
+ dims:{caseLength:55.1,oal:71.1,bulletDiam:7.21,baseDiam:12.72,rimDiam:12.01,shoulderDiam:12.06,neckDiam:8.13},
+ origMfr:'Winchester',parent:null,
+ year:1963,through:'current',uses:['hunting','competition'],game:['deer','elk'],
+ weights:['120 gr','139 gr','150 gr','160 gr'],
+ manufacturers:['Winchester','Norma'],
+ firearms:['Winchester Model 88','Winchester Model 100'],
+ history:'Introduced by Winchester in 1963 for its short-action Model 88 lever-action and Model 100 semi-automatic rifles, it packed .270 Winchester-level performance into a fat, short case with a rebated rim sized to fit the same bolt face as the .308 Winchester. It never caught on widely with hunters, but became the parent case for the 6.5-284 Norma and, much later, the .450 Bushmaster.',
+ ballistics:{kind:'rifle',load:'150gr SP',rows:[{r:'Muzzle',v:'2860',e:'2725'},{r:'100 yd',v:'2595',e:'2244'}]}},
+{id:'30rem',name:'.30 Remington',cat:'rifle',type:'bottleneck',ignition:'centerfire',
+ nose:'round',
+ dims:{caseLength:52.3,oal:64.1,bulletDiam:7.82,baseDiam:10.7,rimDiam:10.7,shoulderDiam:10.19,neckDiam:8.38},
+ origMfr:'Remington',parent:null,
+ year:1906,through:1989,uses:['hunting'],game:['deer'],
+ weights:['150 gr','170 gr'],
+ manufacturers:['None (discontinued, handloading only)'],
+ firearms:['Remington Model 8','Remington Model 14'],
+ history:'Introduced by Remington in 1906 as a rimless alternative to the .30-30 Winchester for its new autoloading and slide-action rifles, it offered nearly identical ballistics without a rim to complicate feeding from a box magazine. Remington ammunition lasted until the late 1980s, and decades later a small group of wildcatters cut its case down and necked it up to .40 caliber to create the 10mm Auto.',
+ ballistics:{kind:'rifle',load:'170gr SP',rows:[{r:'Muzzle',v:'2120',e:'1697'},{r:'100 yd',v:'1870',e:'1320'}]}},
+{id:'250savage',name:'.250 Savage',cat:'rifle',type:'bottleneck',ignition:'centerfire',
+ aka:'.250-3000 Savage',
+ dims:{caseLength:48.6,oal:63.2,bulletDiam:6.55,baseDiam:11.86,rimDiam:12.01,shoulderDiam:10.25,neckDiam:7.25},
+ origMfr:'Savage Arms',parent:'.30-06 Springfield',
+ year:1915,through:'current',uses:['hunting'],game:['deer','varmint'],
+ weights:['87 gr','100 gr','120 gr'],
+ manufacturers:['Federal','Hornady','Remington'],
+ firearms:['Savage Model 99','Savage Model 20','Winchester Model 54'],
+ history:'Designed in 1915 by Charles Newton on a shortened, necked-down .30-06 Springfield case, it was built for the Savage Model 99\u2019s rotary magazine, which \u2014 unlike tube-fed lever guns \u2014 could safely feed pointed spitzer bullets. Loaded with a light 87-grain bullet, it became the first American commercial cartridge to reach 3,000 feet per second, and five years later Savage stretched its case out to create the .300 Savage.',
+ ballistics:{kind:'rifle',load:'100gr SP',rows:[{r:'Muzzle',v:'2820',e:'1766'},{r:'100 yd',v:'2467',e:'1352'},{r:'200 yd',v:'2140',e:'1017'}]}},
+{id:'3001',name:'.30-01 Springfield',cat:'rifle',type:'bottleneck',ignition:'centerfire',
+ aka:'Thick Rim',
+ nose:'round',
+ dims:{caseLength:65.0,oal:84.8,bulletDiam:7.82,baseDiam:11.94,rimDiam:13.2,shoulderDiam:11.20,neckDiam:8.64},
+ origMfr:'Springfield Armory',parent:null,
+ year:1901,through:1903,uses:['military-le'],game:[],
+ weights:['220 gr'],
+ manufacturers:['None (superseded by .30-03 in 1903)'],
+ firearms:['Springfield trials rifles'],
+ history:'Approved in February 1901 as the U.S. Army\u2019s first rimless smokeless-powder rifle cartridge, it was nicknamed the "Thick Rim" for its distinctively heavy rim compared to the rounds that followed. It lasted barely two years in that exact form: by 1903 Springfield had thinned the rim and standardized the result as the .30-03, which was itself replaced just three years later by the .30-06.',
+ ballistics:{kind:'rifle',load:'220gr RN',rows:[{r:'Muzzle',v:'2300',e:'2585'}]}},
+{id:'300blk',name:'.300 AAC Blackout',cat:'rifle',type:'bottleneck',ignition:'centerfire',
+ aka:'300 BLK / 7.62\u00d735mm',
+ dims:{caseLength:34.7,oal:57.0,bulletDiam:7.80,baseDiam:9.55,rimDiam:9.60,shoulderDiam:9.30,neckDiam:8.43},
+ origMfr:'Advanced Armament Corporation',parent:'.223 Remington',
+ year:2010,through:'current',uses:['self-defense','hunting','military-le'],game:['deer'],
+ weights:['110 gr (supersonic)','125 gr (supersonic)','220 gr (subsonic)'],
+ manufacturers:['Remington','Hornady','Sig Sauer','Barnes'],
+ firearms:['AAC Honey Badger','AR-15 pattern rifles/pistols','SIG MCX'],
+ history:'Developed by Advanced Armament Corporation with Remington Defense starting in 2009, it was built to give AR-15 platform rifles genuine .30-caliber performance \u2014 matching the 7.62x39mm Soviet round\u2019s ballistics \u2014 without giving up standard AR magazines or requiring a new bolt, since it shares the .223 Remington/5.56 NATO case head and overall length. Its ability to run both supersonic hunting loads and heavy subsonic loads through the same suppressed barrel made it an instant favorite for short-barreled rifles and home-defense carbines alike.',
+ ballistics:{kind:'rifle',load:'125gr SP (supersonic)',rows:[{r:'Muzzle',v:'2215',e:'1362'},{r:'100 yd',v:'1963',e:'1070'},{r:'200 yd',v:'1730',e:'831'}]}},
+
+{id:'22lr',name:'.22 Long Rifle',cat:'rifle',type:'straight',rimmed:true,ignition:'rimfire',
+ nose:'round',
+ dims:{caseLength:15.6,oal:25.4,bulletDiam:5.69,baseDiam:5.92,rimDiam:5.99},
+ origMfr:'J. Stevens Arms &amp; Tool Co.',parent:'.22 Long',
+ year:1887,through:'current',uses:['competition','hunting','self-defense'],game:['small-game','varmint'],
+ weights:['30 gr','36 gr','40 gr'],
+ manufacturers:['CCI','Federal','Remington','Winchester'],
+ firearms:['Ruger 10/22','Browning Buck Mark','Smith & Wesson Model 41'],
+ history:'Introduced in 1887, it combined an existing case with a heavier bullet and more powder than earlier .22 rimfires. Cheap, quiet, and low-recoiling, it is by volume the most-produced cartridge in the world.',
+ ballistics:{kind:'rifle',load:'40gr LRN',rows:[{r:'Muzzle',v:'1255',e:'140'},{r:'50 yd',v:'1017',e:'92'},{r:'100 yd',v:'936',e:'78'}]}},
+{id:'25acp',name:'.25 ACP',cat:'handgun',type:'straight',ignition:'centerfire',
+ nose:'round',
+ aka:'6.35mm Browning',
+ dims:{caseLength:15.2,oal:22.9,bulletDiam:6.35,baseDiam:7.72,rimDiam:7.72},
+ origMfr:'FN Herstal',parent:null,
+ year:1905,through:'current',uses:['self-defense'],game:[],
+ weights:['35 gr','50 gr'],
+ manufacturers:['Winchester','Fiocchi','Sellier & Bellot'],
+ firearms:['Baby Browning','Beretta 950 Jetfire'],
+ history:'Designed by John Browning in 1905 for the smallest pocket pistols of the era, it traded stopping power for a compact, easily concealed package and remained common in mini pistols through much of the 20th century.',
+ ballistics:{kind:'handgun',load:'50gr FMJ',rows:[{r:'Muzzle',v:'810',e:'73'},{r:'50 yd',v:'750',e:'62'}]}},
+{id:'32acp',name:'.32 ACP',cat:'handgun',type:'straight',ignition:'centerfire',
+ nose:'round',
+ aka:'7.65mm Browning',
+ dims:{caseLength:17.0,oal:24.6,bulletDiam:7.83,baseDiam:8.41,rimDiam:8.41},
+ origMfr:'FN Herstal',parent:null,
+ year:1899,through:'current',uses:['self-defense'],game:[],
+ weights:['60 gr','71 gr','73 gr'],
+ manufacturers:['Fiocchi','Winchester','Sellier & Bellot'],
+ firearms:['Colt Model 1903','Walther PP','Beretta 3032'],
+ history:'One of John Browning\u2019s earliest self-loading pistol cartridges, it became a European police and civilian carry standard for much of the 20th century before being largely eclipsed by more powerful compact rounds.',
+ ballistics:{kind:'handgun',load:'71gr FMJ',rows:[{r:'Muzzle',v:'905',e:'129'},{r:'50 yd',v:'855',e:'115'}]}},
+{id:'380acp',name:'.380 ACP',cat:'handgun',type:'straight',rimmed:true,ignition:'centerfire',
+ nose:'round',
+ aka:'9mm Kurz',
+ dims:{caseLength:17.3,oal:24.4,bulletDiam:9.02,baseDiam:9.65,rimDiam:9.91},
+ origMfr:'Colt',parent:null,
+ year:1908,through:'current',uses:['self-defense'],game:[],
+ weights:['85 gr','90 gr','95 gr'],
+ manufacturers:['Federal','Hornady','Speer','Winchester'],
+ firearms:['Walther PPK','Ruger LCP','Colt Government 1908'],
+ history:'Another Browning design, introduced in 1908 for a slightly larger blowback pistol than the .32 ACP allowed. It saw a major resurgence in the 2000s and 2010s as the round of choice for ultra-compact concealed-carry pistols.',
+ ballistics:{kind:'handgun',load:'90gr JHP',rows:[{r:'Muzzle',v:'1000',e:'200'},{r:'50 yd',v:'960',e:'184'}]}},
+{id:'9mm',name:'9mm Luger',cat:'handgun',type:'straight',ignition:'centerfire',
+ nose:'round',
+ aka:'9\u00d719mm Parabellum',
+ dims:{caseLength:19.2,oal:29.7,bulletDiam:9.02,baseDiam:9.93,rimDiam:9.96},
+ origMfr:'DWM',parent:'7.65\u00d721mm Parabellum',
+ year:1902,through:'current',uses:['self-defense','military-le','competition'],game:[],
+ weights:['115 gr','124 gr','147 gr'],
+ manufacturers:['Federal','Winchester','Speer','Hornady','PMC'],
+ firearms:['Glock 17','Beretta 92','SIG Sauer P226','Smith & Wesson M&P9'],
+ history:'Designed by Georg Luger in 1901\u20131902 for a new self-loading pistol, it became the standard NATO sidearm cartridge and, over the following century, the most widely used centerfire pistol round in the world.',
+ ballistics:{kind:'handgun',load:'124gr JHP',rows:[{r:'Muzzle',v:'1150',e:'364'},{r:'50 yd',v:'1080',e:'321'},{r:'100 yd',v:'1030',e:'292'}]}},
+{id:'38spl',name:'.38 Special',cat:'handgun',type:'straight',rimmed:true,ignition:'centerfire',
+ nose:'round',
+ aka:'.38 S&amp;W Special',
+ dims:{caseLength:29.5,oal:38.5,bulletDiam:9.09,baseDiam:9.65,rimDiam:11.18},
+ origMfr:'Smith &amp; Wesson',parent:'.38 Long Colt',
+ year:1898,through:'current',uses:['self-defense','competition'],game:[],
+ weights:['110 gr','125 gr','130 gr','158 gr'],
+ manufacturers:['Federal','Winchester','Remington','Speer'],
+ firearms:['Smith & Wesson Model 10','Colt Police Positive'],
+ history:'Introduced in 1898 as a longer, more powerful evolution of the .38 Long Colt, it became the standard American police revolver cartridge for most of the 20th century and later served as the parent case for the .357 Magnum.',
+ ballistics:{kind:'handgun',load:'130gr FMJ',rows:[{r:'Muzzle',v:'800',e:'185'},{r:'50 yd',v:'770',e:'171'}]}},
+{id:'357mag',name:'.357 Magnum',cat:'handgun',type:'straight',rimmed:true,ignition:'centerfire',
+ nose:'round',
+ aka:'.357 S&amp;W Magnum',
+ dims:{caseLength:32.6,oal:40.4,bulletDiam:9.07,baseDiam:9.65,rimDiam:11.15},
+ origMfr:'Smith &amp; Wesson',parent:'.38 Special',
+ year:1934,through:'current',uses:['self-defense','hunting','competition'],game:['small-game'],
+ weights:['110 gr','125 gr','140 gr','158 gr'],
+ manufacturers:['Federal','Winchester','Hornady','Speer'],
+ firearms:['Smith & Wesson Model 27 / 686','Ruger GP100'],
+ history:'Developed in 1934 by lengthening the .38 Special case to prevent chambering in weaker revolvers, it delivered a major jump in velocity and became a benchmark defensive and hunting revolver cartridge for decades.',
+ ballistics:{kind:'handgun',load:'125gr JHP',rows:[{r:'Muzzle',v:'1450',e:'583'},{r:'50 yd',v:'1240',e:'427'},{r:'100 yd',v:'1090',e:'330'}]}},
+{id:'40sw',name:'.40 S&amp;W',cat:'handgun',type:'straight',ignition:'centerfire',
+ nose:'round',
+ dims:{caseLength:21.6,oal:29.0,bulletDiam:10.2,baseDiam:10.77,rimDiam:10.80},
+ origMfr:'Smith &amp; Wesson',parent:'10mm Auto',
+ year:1990,through:'current',uses:['self-defense','military-le'],game:[],
+ weights:['155 gr','165 gr','180 gr'],
+ manufacturers:['Federal','Winchester','Speer','Hornady'],
+ firearms:['Glock 22','Smith & Wesson M&P40'],
+ history:'Developed by Smith & Wesson and Winchester in 1990 as a shortened, lower-pressure version of the FBI\u2019s 10mm Auto load, it became a leading American law-enforcement cartridge through the 1990s and 2000s.',
+ ballistics:{kind:'handgun',load:'165gr JHP',rows:[{r:'Muzzle',v:'1130',e:'468'},{r:'50 yd',v:'1050',e:'404'}]}},
+{id:'10mm',name:'10mm Auto',cat:'handgun',type:'straight',ignition:'centerfire',
+ nose:'round',
+ dims:{caseLength:25.2,oal:32.0,bulletDiam:10.2,baseDiam:10.79,rimDiam:10.90},
+ origMfr:'Norma',parent:'.30 Remington',
+ year:1983,through:'current',uses:['self-defense','hunting'],game:['dangerous-game'],
+ weights:['155 gr','180 gr','200 gr'],
+ manufacturers:['Federal','Underwood','Hornady','Buffalo Bore'],
+ firearms:['Colt Delta Elite','Glock 20'],
+ history:'Introduced in 1983 and briefly adopted by the FBI in 1990, it delivers rifle-adjacent energy from a semi-auto pistol. Full-power loads found a lasting home with hunters and backcountry carry against large predators.',
+ ballistics:{kind:'handgun',load:'180gr JHP',rows:[{r:'Muzzle',v:'1275',e:'650'},{r:'50 yd',v:'1160',e:'538'}]}},
+{id:'45acp',name:'.45 ACP',cat:'handgun',type:'straight',ignition:'centerfire',
+ nose:'round',
+ aka:'.45 Auto',
+ dims:{caseLength:22.8,oal:32.4,bulletDiam:11.5,baseDiam:12.01,rimDiam:12.19},
+ origMfr:'Colt',parent:null,
+ year:1904,through:'current',uses:['self-defense','military-le','competition'],game:[],
+ weights:['185 gr','200 gr','230 gr'],
+ manufacturers:['Federal','Winchester','Speer','Hornady'],
+ firearms:['M1911 / M1911A1','Glock 21','Thompson submachine gun'],
+ history:'Designed by John Browning after U.S. military trials found existing sidearm calibers lacking, it debuted with the 1911 pistol and remained the U.S. military\u2019s standard-issue handgun round for most of the 20th century.',
+ ballistics:{kind:'handgun',load:'230gr FMJ',rows:[{r:'Muzzle',v:'835',e:'356'},{r:'50 yd',v:'800',e:'327'}]}},
+{id:'44mag',name:'.44 Remington Magnum',cat:'handgun',type:'straight',rimmed:true,ignition:'centerfire',
+ nose:'round',
+ dims:{caseLength:32.6,oal:41.9,bulletDiam:10.9,baseDiam:11.84,rimDiam:12.98},
+ origMfr:'Remington',parent:'.44 Special',
+ year:1955,through:'current',uses:['hunting','self-defense'],game:['dangerous-game'],
+ weights:['200 gr','240 gr','300 gr'],
+ manufacturers:['Federal','Winchester','Hornady','Buffalo Bore'],
+ firearms:['Smith & Wesson Model 29','Ruger Redhawk','Ruger Super Blackhawk'],
+ history:'Introduced in 1955 and made famous by the Smith & Wesson Model 29, it was for years the most powerful production handgun cartridge in the world and remains a serious choice for hunting and backcountry defense.',
+ ballistics:{kind:'handgun',load:'240gr JHP',rows:[{r:'Muzzle',v:'1180',e:'742'},{r:'50 yd',v:'1081',e:'623'},{r:'100 yd',v:'1010',e:'543'}]}},
+{id:'45colt',name:'.45 Colt',cat:'handgun',type:'straight',rimmed:true,ignition:'centerfire',
+ nose:'flat',
+ aka:'.45 Long Colt',
+ dims:{caseLength:32.8,oal:39.4,bulletDiam:11.5,baseDiam:12.06,rimDiam:12.65},
+ origMfr:'Colt / UMC',parent:null,
+ year:1873,through:'current',uses:['hunting','self-defense'],game:['deer'],
+ weights:['200 gr','225 gr','255 gr'],
+ manufacturers:['Winchester','Federal','Hornady'],
+ firearms:['Colt Single Action Army','Ruger Vaquero','Taurus Judge'],
+ history:'Developed in 1873 for the Colt Single Action Army adopted by the U.S. Cavalry, it is one of the defining cartridges of the American West and remains popular today in cowboy-action shooting and modern hunting revolvers.',
+ ballistics:{kind:'handgun',load:'255gr LFN',rows:[{r:'Muzzle',v:'860',e:'419'},{r:'50 yd',v:'820',e:'380'}]}},
+
+{id:'22long',name:'.22 Long',cat:'rifle',type:'straight',rimmed:true,ignition:'rimfire',
+ nose:'round',
+ dims:{caseLength:15.6,oal:22.6,bulletDiam:5.6,baseDiam:5.7,rimDiam:7.1},
+ origMfr:'Union Metallic Cartridge Co.',parent:'.22 Short',
+ year:1871,through:'current',uses:['hunting','self-defense'],game:['small-game'],
+ weights:['29 gr'],
+ manufacturers:['CCI','Remington','Aguila'],
+ firearms:['Various vintage revolvers and single-shot rifles'],
+ history:'Introduced in 1871 as a lengthened, more powerful version of the .22 Short, it became a common small-game and plinking round in revolvers and rifles of the era. In 1887 its case was combined with the heavier bullet of the .22 Extra Long to create the .22 Long Rifle, which quickly overshadowed it and remains the more popular round today.',
+ ballistics:{kind:'rifle',load:'29gr LRN',rows:[{r:'Muzzle',v:'1095',e:'77'},{r:'50 yd',v:'1010',e:'66'}]}},
+{id:'765param',name:'7.65\u00d721mm Parabellum',cat:'handgun',type:'bottleneck',ignition:'centerfire',
+ nose:'round',
+ aka:'.30 Luger',
+ dims:{caseLength:21.6,oal:29.85,bulletDiam:7.85,baseDiam:9.93,rimDiam:9.98,shoulderDiam:9.2,neckDiam:8.43},
+ origMfr:'DWM',parent:'7.65\u00d725mm Borchardt',
+ year:1898,through:'current',uses:['self-defense','military-le'],game:[],
+ weights:['93 gr','100 gr'],
+ manufacturers:['Fiocchi','Sellier &amp; Bellot','PPU'],
+ firearms:['Luger P08','Swiss Model 1900 Parabellum'],
+ history:'Designed by Georg Luger in 1898 for a refined version of Hugo Borchardt\u2019s toggle-lock pistol, it was adopted by Switzerland in 1900 as its service pistol cartridge. Seeking more stopping power, Luger later shortened its neck away entirely to create the 9mm Luger, which went on to eclipse its own parent worldwide.',
+ ballistics:{kind:'handgun',load:'93gr FMJ',rows:[{r:'Muzzle',v:'1220',e:'307'},{r:'50 yd',v:'1120',e:'259'}]}},
+{id:'38longcolt',name:'.38 Long Colt',cat:'handgun',type:'straight',rimmed:true,ignition:'centerfire',
+ nose:'round',
+ dims:{caseLength:26.2,oal:34.5,bulletDiam:9.1,baseDiam:9.7,rimDiam:11.3},
+ origMfr:'Colt',parent:'.38 Short Colt',
+ year:1875,through:'current',uses:['self-defense','military-le'],game:[],
+ weights:['150 gr'],
+ manufacturers:['Black Hills','Ten-X','Magtech'],
+ firearms:['Colt M1892','Colt New Army &amp; Navy'],
+ history:'Introduced by Colt in 1875 and adopted by the U.S. Army in 1892 for its M1892 revolver, it gained a poor reputation after failing to stop determined attackers during the Philippine\u2013American War, prompting the Army to look for something more powerful. That search led Smith &amp; Wesson to simply lengthen this case in 1898 to create the .38 Special.',
+ ballistics:{kind:'handgun',load:'150gr LRN',rows:[{r:'Muzzle',v:'770',e:'198'},{r:'50 yd',v:'715',e:'170'}]}},
+{id:'44special',name:'.44 Special',cat:'handgun',type:'straight',rimmed:true,ignition:'centerfire',
+ nose:'flat',
+ aka:'.44 S&amp;W Special',
+ dims:{caseLength:29.5,oal:41.0,bulletDiam:10.9,baseDiam:11.6,rimDiam:13.1},
+ origMfr:'Smith &amp; Wesson',parent:'.44 Russian',
+ year:1907,through:'current',uses:['self-defense','hunting','competition'],game:['deer'],
+ weights:['200 gr','240 gr','246 gr'],
+ manufacturers:['Federal','Winchester','Black Hills','Buffalo Bore'],
+ firearms:['Smith &amp; Wesson Triple Lock','Smith &amp; Wesson Model 21','Charter Arms Bulldog'],
+ history:'Introduced by Smith &amp; Wesson in 1907 for its new Triple Lock revolver, it lengthened the older .44 Russian case to add powder capacity while smokeless propellants of the day were still catching up to what the round could theoretically do. Handloaders spent decades pushing it well past its factory ballistics, and in 1955 that experimentation, led by Elmer Keith, convinced Remington and Smith &amp; Wesson to lengthen it again into the .44 Remington Magnum.',
+ ballistics:{kind:'handgun',load:'240gr SWC',rows:[{r:'Muzzle',v:'755',e:'304'},{r:'50 yd',v:'725',e:'280'}]}},
+{id:'22short',name:'.22 Short',cat:'handgun',type:'straight',rimmed:true,ignition:'rimfire',
+ nose:'round',
+ dims:{caseLength:10.7,oal:17.7,bulletDiam:5.6,baseDiam:5.7,rimDiam:7.1},
+ origMfr:'Smith &amp; Wesson',parent:null,
+ year:1857,through:'current',uses:['self-defense','competition'],game:['small-game'],
+ weights:['27 gr','29 gr'],
+ manufacturers:['CCI','Remington','Aguila','Eley'],
+ firearms:['Smith &amp; Wesson Model 1','Marlin Model 39A'],
+ history:'Developed in 1857 for the Smith &amp; Wesson Model 1 \u2014 the first commercially produced firearm with a bored-through cylinder loadable from the rear \u2014 it was the first American metallic cartridge and remains the oldest rimfire round still in production today. In 1871 Smith &amp; Wesson gave it a bit more case to work with, creating the .22 Long.',
+ ballistics:{kind:'rifle',load:'29gr LRN',rows:[{r:'Muzzle',v:'1045',e:'70'},{r:'50 yd',v:'920',e:'55'}]}},
+{id:'765borchardt',name:'7.65\u00d725mm Borchardt',cat:'handgun',type:'bottleneck',ignition:'centerfire',
+ nose:'round',
+ dims:{caseLength:25.15,oal:34.8,bulletDiam:7.86,baseDiam:9.86,rimDiam:9.98,shoulderDiam:9.60,neckDiam:8.46},
+ origMfr:'DWM',parent:null,
+ year:1893,through:1902,uses:['military-le'],game:[],
+ weights:['85 gr'],
+ manufacturers:['None (obsolete collector\u2019s cartridge)'],
+ firearms:['Borchardt C-93'],
+ history:'Designed in 1893 by Hugo Borchardt for his C-93 pistol \u2014 widely considered the first commercially produced semi-automatic pistol \u2014 it scaled down the German military\u2019s 7.92mm M/88 rifle cartridge into the first successful rimless pistol round. Only about 3,100 Borchardt pistols were ever built, but the case lived on almost unchanged: Mauser adopted its dimensions for the 7.63x25mm Mauser, and Georg Luger himself shortened it to create the 7.65x21mm Parabellum.',
+ ballistics:{kind:'handgun',load:'85gr FMJ',rows:[{r:'Muzzle',v:'1300',e:'319'},{r:'50 yd',v:'1200',e:'272'}]}},
+{id:'38shortcolt',name:'.38 Short Colt',cat:'handgun',type:'straight',rimmed:true,ignition:'centerfire',
+ nose:'round',
+ dims:{caseLength:19.4,oal:30.5,bulletDiam:9.1,baseDiam:9.6,rimDiam:11.3},
+ origMfr:'Colt',parent:null,
+ year:1875,through:'current',uses:['self-defense','competition'],game:[],
+ weights:['125 gr','130 gr'],
+ manufacturers:['Remington','Magtech','Ten-X'],
+ firearms:['Colt 1851 Navy conversions','Colt New Line','Colt Police Positive'],
+ history:'Introduced by Colt around 1875 for early cartridge-conversion revolvers adapted from percussion-cap Colt 1851 Navy pistols, its short case was dictated by the limited space left inside those converted cylinders. Colt lengthened the design that same year into the .38 Long Colt, and in 1898 Smith &amp; Wesson lengthened it again into the .38 Special.',
+ ballistics:{kind:'handgun',load:'125gr LRN',rows:[{r:'Muzzle',v:'730',e:'148'},{r:'50 yd',v:'680',e:'128'}]}},
+{id:'44russian',name:'.44 Russian',cat:'handgun',type:'straight',rimmed:true,ignition:'centerfire',
+ aka:'.44 S&amp;W Russian',
+ nose:'round',
+ dims:{caseLength:24.6,oal:36.0,bulletDiam:10.9,baseDiam:11.6,rimDiam:13.1},
+ origMfr:'Smith &amp; Wesson',parent:'.44 S&amp;W American',
+ year:1870,through:'current',uses:['self-defense','competition'],game:[],
+ weights:['246 gr'],
+ manufacturers:['Starline (brass)','Ten-X'],
+ firearms:['Smith &amp; Wesson Model 3 (Russian contract)'],
+ history:'Developed by Smith &amp; Wesson in 1870 after the Imperial Russian Army requested improvements to the earlier .44 American, it introduced a bullet seated fully inside the case rather than resting on an exposed "heel" \u2014 a design so effective that it became the template for nearly every revolver cartridge that followed. In 1907 Smith &amp; Wesson lengthened its case to create the .44 Special, which was itself lengthened again in 1955 to become the .44 Remington Magnum.',
+ ballistics:{kind:'handgun',load:'246gr RN',rows:[{r:'Muzzle',v:'755',e:'311'},{r:'50 yd',v:'705',e:'271'}]}},
+{id:'44american',name:'.44 S&amp;W American',cat:'handgun',type:'straight',rimmed:true,ignition:'centerfire',
+ nose:'round',
+ dims:{caseLength:23.1,oal:36.6,bulletDiam:11.0,baseDiam:11.2,rimDiam:12.9},
+ origMfr:'Smith &amp; Wesson',parent:null,
+ year:1869,through:1940,uses:['self-defense','military-le'],game:[],
+ weights:['205 gr'],
+ manufacturers:['None (discontinued 1940)'],
+ firearms:['Smith &amp; Wesson Model 3'],
+ history:'Introduced by Smith &amp; Wesson in 1869 for its Model 3 \u2014 the first large-caliber cartridge revolver to see real commercial success in America \u2014 it used an externally lubricated "heeled" bullet the same diameter as the case, much like today\u2019s .22 rimfire. When the Russian government ordered thousands of Model 3s but wanted a more consistent bullet seated fully inside the case, Smith &amp; Wesson\u2019s answer became the .44 Russian.',
+ ballistics:{kind:'handgun',load:'205gr RN',rows:[{r:'Muzzle',v:'650',e:'192'},{r:'50 yd',v:'610',e:'169'}]}},
+
+{id:'410bore',name:'.410 Bore',cat:'shotgun',type:'shell',ignition:'centerfire',
+ lengths:['2\u00bd"','3"'],
+ aka:'.410 Gauge',
+ dims:{oal:76.2,bulletDiam:10.4,baseDiam:13.6,rimDiam:14.2},
+ origMfr:'Trade Standard',parent:null,
+ year:1857,through:'current',uses:['hunting'],game:['upland','small-game'],
+ weights:['1/2 oz shot','5/16 oz slug'],
+ manufacturers:['Federal','Winchester','Remington'],
+ firearms:['Taurus Judge','Mossberg 500 (.410)','single-shot youth guns'],
+ history:'The smallest common shotshell, named for its bore diameter rather than a gauge number. It dates to the mid-1800s and today is chambered mainly in light upland guns, small-game guns, and novelty revolvers like the Taurus Judge.',
+ ballistics:{kind:'shotgun',load:'1/2 oz shot, size 6',rows:[{r:'Muzzle',v:'1135 fps'},{r:'40 yd',v:'\u2248790 fps'}]}},
+{id:'28ga',name:'28 Gauge',cat:'shotgun',type:'shell',ignition:'centerfire',
+ lengths:['2\u00be"','3"'],
+ dims:{oal:70.0,bulletDiam:14.0,baseDiam:16.8,rimDiam:18.0},
+ origMfr:'Trade Standard',parent:null,
+ year:1903,through:'current',uses:['hunting'],game:['upland'],
+ weights:['5/8 oz shot','3/4 oz shot'],
+ manufacturers:['Federal','Winchester','Fiocchi'],
+ firearms:['Beretta 686','Browning Citori','Parker Reproductions'],
+ history:'A light, mild-recoiling gauge favored by upland bird hunters and skeet shooters who want a smaller, quicker-handling gun without giving up meaningful pattern density at typical field ranges.',
+ ballistics:{kind:'shotgun',load:'3/4 oz shot, size 7.5',rows:[{r:'Muzzle',v:'1295 fps'},{r:'40 yd',v:'\u2248870 fps'}]}},
+{id:'20ga',name:'20 Gauge',cat:'shotgun',type:'shell',ignition:'centerfire',
+ lengths:['2\u00be"','3"'],
+ dims:{oal:70.0,bulletDiam:15.7,baseDiam:18.5,rimDiam:20.0},
+ origMfr:'Trade Standard',parent:null,
+ year:1900,through:'current',uses:['hunting'],game:['upland','waterfowl'],
+ weights:['7/8 oz shot','1 oz shot','1-1/8 oz shot'],
+ manufacturers:['Federal','Winchester','Remington','Fiocchi'],
+ firearms:['Remington 870','Beretta 686','Browning A5'],
+ history:'A long-running middle-ground gauge between the 12 and the smaller bores, popular for upland hunting and as a lighter-recoiling option for new shooters without giving up much versatility.',
+ ballistics:{kind:'shotgun',load:'1 oz shot, size 6',rows:[{r:'Muzzle',v:'1220 fps'},{r:'40 yd',v:'\u2248870 fps'}]}},
+{id:'16ga',name:'16 Gauge',cat:'shotgun',type:'shell',ignition:'centerfire',
+ lengths:['2\u00be"'],
+ lengths:['2\u00be"'],
+ dims:{oal:70.0,bulletDiam:16.8,baseDiam:18.9,rimDiam:20.3},
+ origMfr:'Trade Standard',parent:null,
+ year:1900,through:'current',uses:['hunting'],game:['upland'],
+ weights:['1-1/8 oz shot','1-1/4 oz shot'],
+ manufacturers:['Federal','Fiocchi','RC Sporting'],
+ firearms:['Browning Auto-5','Winchester Model 12'],
+ history:'Once marketed as carrying "the kick of a 12 and the weight of a 20," it was a mainstream American field gauge through the mid-1900s before shifting to a smaller niche as 12 and 20 gauge ammunition became far more common.',
+ ballistics:{kind:'shotgun',load:'1-1/8 oz shot, size 6',rows:[{r:'Muzzle',v:'1220 fps'},{r:'40 yd',v:'\u2248880 fps'}]}},
+{id:'12ga',name:'12 Gauge',cat:'shotgun',type:'shell',ignition:'centerfire',
+ lengths:['2\u00be"','3"','3\u00bd"'],
+ dims:{oal:70.0,bulletDiam:18.5,baseDiam:20.3,rimDiam:21.5},
+ origMfr:'Trade Standard',parent:null,
+ year:1874,through:'current',uses:['hunting','military-le','self-defense'],game:['waterfowl','upland','dangerous-game'],
+ weights:['1 oz shot','1-1/8 oz shot','1-1/4 oz shot','1-1/2 oz shot','1 oz slug'],
+ manufacturers:['Federal','Winchester','Remington','Hornady'],
+ firearms:['Remington 870','Mossberg 500','Browning A5','Winchester Model 12'],
+ history:'Standardized in the late 1800s, it became the dominant all-purpose shotgun gauge worldwide, loaded for everything from birdshot to buckshot to rifled slugs, and used across hunting, sport, military, and law-enforcement roles. Also offered in 3 in and 3\u00bd in magnum lengths beyond the standard 2\u00be in shown here.',
+ ballistics:{kind:'shotgun',load:'1-1/8 oz shot, size 6',rows:[{r:'Muzzle',v:'1290 fps'},{r:'40 yd',v:'\u2248910 fps'}]}},
+{id:'10ga',name:'10 Gauge',cat:'shotgun',type:'shell',ignition:'centerfire',
+ lengths:['3\u00bd"'],
+ dims:{oal:88.9,bulletDiam:19.7,baseDiam:22.5,rimDiam:23.8},
+ origMfr:'Trade Standard',parent:null,
+ year:1860,through:'current',uses:['hunting'],game:['waterfowl','upland'],
+ weights:['1-5/8 oz shot','2 oz shot'],
+ manufacturers:['Federal','Remington','Winchester'],
+ firearms:['Ithaca Mag-10','Remington SP-10','Browning BPS 10 Gauge'],
+ history:'One of the original large-bore hunting gauges from the black-powder era, it was eclipsed in popularity by the 12 gauge through most of the 20th century and nearly faded away. The requirement to switch to non-toxic steel shot for waterfowl hunting gave it a second life, since its larger 3\u00bd-inch hull could carry the bigger steel pellets needed to reach traditional lead-shot ranges \u2014 though 3\u00bd-inch 12 gauge magnums loaded with the same steel shot have since narrowed its advantage considerably.',
+ ballistics:{kind:'shotgun',load:'BBB steel shot',rows:[{r:'Muzzle',v:'1300 fps'},{r:'40 yd',v:'\u2248950 fps'}]}},
+
+{id:'57x28',name:'5.7x28mm',cat:'specialty',type:'bottleneck',ignition:'centerfire',
+ dims:{caseLength:28.5,oal:40.5,bulletDiam:5.7,baseDiam:6.99,rimDiam:6.99,shoulderDiam:6.65,neckDiam:6.35},
+ origMfr:'FN Herstal',parent:null,
+ year:1990,through:'current',uses:['self-defense','military-le'],game:[],
+ weights:['23 gr','27 gr','40 gr'],
+ manufacturers:['FN','Federal','Fiocchi'],
+ firearms:['FN Five-seveN','FN P90'],
+ history:'Developed by FN Herstal in the early 1990s alongside the P90 personal defense weapon, it fires a small, very fast bullet designed to defeat soft body armor while keeping recoil and weapon size down.',
+ ballistics:{kind:'handgun',load:'40gr V-Max',rows:[{r:'Muzzle',v:'1700',e:'257'},{r:'50 yd',v:'1550',e:'213'}]}},
+{id:'17hmr',name:'.17 HMR',cat:'specialty',type:'bottleneck',rimmed:true,ignition:'rimfire',
+ dims:{caseLength:26.9,oal:35.8,bulletDiam:4.5,baseDiam:5.60,rimDiam:6.86,shoulderDiam:5.40,neckDiam:4.83},
+ origMfr:'Hornady',parent:'.22 WMR',
+ year:2002,through:'current',uses:['hunting'],game:['varmint','small-game'],
+ weights:['15.5 gr','17 gr','20 gr'],
+ manufacturers:['Hornady','CCI','Federal'],
+ firearms:['Ruger 77/17','Savage A17','CZ 455'],
+ history:'Introduced by Hornady in 2002 by necking the older .22 WMR rimfire case down to a tiny .17-caliber bullet, it gave varmint hunters a notably flatter-shooting, higher-velocity rimfire option than the .22 Magnum it was built from.',
+ ballistics:{kind:'rifle',load:'17gr V-Max',rows:[{r:'Muzzle',v:'2550',e:'245'},{r:'100 yd',v:'1900',e:'136'}]}},
+{id:'22wmr',name:'.22 WMR',cat:'specialty',type:'straight',rimmed:true,ignition:'rimfire',
+ nose:'round',
+ aka:'.22 Magnum',
+ dims:{caseLength:26.9,oal:34.0,bulletDiam:5.7,baseDiam:5.63,rimDiam:6.86},
+ origMfr:'Winchester',parent:'.22 WRF',
+ year:1959,through:'current',uses:['hunting','self-defense'],game:['small-game','varmint'],
+ weights:['30 gr','40 gr','50 gr'],
+ manufacturers:['CCI','Federal','Hornady','Winchester'],
+ firearms:['Ruger 77/22 Magnum','Kel-Tec PMR-30','Smith & Wesson Model 648'],
+ history:'Introduced by Winchester in 1959 as a longer, more powerful rimfire case than the .22 LR, it fills a niche between rimfire plinking rounds and centerfire varmint cartridges for small-game hunters.',
+ ballistics:{kind:'rifle',load:'40gr JHP',rows:[{r:'Muzzle',v:'1875',e:'312'},{r:'100 yd',v:'1550',e:'213'}]}},
+{id:'50ae',name:'.50 Action Express',cat:'specialty',type:'straight',ignition:'centerfire',
+ nose:'round',
+ aka:'12.7\u00d733mmRB',
+ dims:{caseLength:32.6,oal:34.3,bulletDiam:12.7,baseDiam:14.0,rimDiam:11.84},
+ origMfr:'Action Arms',parent:null,
+ year:1988,through:'current',uses:['hunting','competition'],game:['dangerous-game'],
+ weights:['275 gr','300 gr','325 gr'],
+ manufacturers:['Underwood','DoubleTap','Speer'],
+ firearms:['Magnum Research / IMI Desert Eagle'],
+ history:'Developed in the late 1980s specifically for a large-frame gas-operated pistol, it uses an unusual "rebated rim" narrower than its body so it can headspace and feed reliably in a semi-automatic action despite its large diameter.',
+ ballistics:{kind:'handgun',load:'300gr JHP',rows:[{r:'Muzzle',v:'1400',e:'1306'},{r:'50 yd',v:'1250',e:'1041'}]}},
+{id:'500sw',name:'.500 S&amp;W Magnum',cat:'specialty',type:'straight',rimmed:true,ignition:'centerfire',
+ nose:'round',
+ aka:'12.7\u00d741mmSR',
+ dims:{caseLength:41.4,oal:50.4,bulletDiam:12.7,baseDiam:14.2,rimDiam:14.86},
+ origMfr:'Smith &amp; Wesson',parent:null,
+ year:2003,through:'current',uses:['hunting'],game:['dangerous-game'],
+ weights:['275 gr','350 gr','440 gr'],
+ manufacturers:['Federal','Hornady','Buffalo Bore'],
+ firearms:['Smith & Wesson Model 500'],
+ history:'Released in 2003 alongside the Smith & Wesson Model 500 revolver built to contain it, it was designed to be the most powerful production handgun cartridge available, aimed at hunters pursuing dangerous game with a handgun.',
+ ballistics:{kind:'handgun',load:'350gr JHP',rows:[{r:'Muzzle',v:'1975',e:'3032'},{r:'50 yd',v:'1750',e:'2381'}]}},
+{id:'22wrf',name:'.22 WRF',cat:'specialty',type:'straight',rimmed:true,ignition:'rimfire',
+ nose:'flat',
+ aka:'.22 Remington Special',
+ dims:{caseLength:24.5,oal:30.0,bulletDiam:5.8,baseDiam:6.24,rimDiam:7.6},
+ origMfr:'Winchester',parent:null,
+ year:1890,through:'current',uses:['hunting'],game:['small-game'],
+ weights:['45 gr'],
+ manufacturers:['CCI (limited runs)'],
+ firearms:['Winchester Model 1890'],
+ history:'Introduced in 1890 for the Winchester Model 1890 slide-action rifle, it was, at the time, the first meaningful improvement in killing power over the .22 Long Rifle. Remington sold the same round loaded with a round-nosed bullet as the .22 Remington Special, and in 1959 Winchester lengthened its case to create the far more powerful .22 WMR, which eventually eclipsed it.',
+ ballistics:{kind:'rifle',load:'45gr FN',rows:[{r:'Muzzle',v:'1450',e:'210'},{r:'50 yd',v:'1240',e:'154'}]}},
+];
+
+const CATS = [
+  {key:'rifle', label:'Rifle'},
+  {key:'handgun', label:'Handgun'},
+  {key:'shotgun', label:'Shotgun'},
+  {key:'specialty', label:'Specialty'},
+];
+const MAIN_FILTERS = [
+  {key:'all', label:'All Rounds'},
+  {key:'hunting', label:'Hunting'},
+  {key:'self-defense', label:'Self-Defense'},
+  {key:'military-le', label:'Military & LE'},
+  {key:'competition', label:'Competition / Sport'},
+];
+const IGNITION_FILTERS = [
+  {key:'all', label:'All'},
+  {key:'rimfire', label:'Rimfire'},
+  {key:'centerfire', label:'Centerfire'},
+];
+const WALL_FILTERS = [
+  {key:'all', label:'All'},
+  {key:'straight', label:'Straight-Wall'},
+  {key:'necked', label:'Necked-Down'},
+  {key:'original', label:'Original Design'},
+];
+const GAME_OPTIONS = [
+  {key:'', label:'Any animal'},
+  {key:'small-game', label:'Small Game'},
+  {key:'upland', label:'Upland Birds'},
+  {key:'waterfowl', label:'Waterfowl'},
+  {key:'varmint', label:'Varmint'},
+  {key:'deer', label:'Deer'},
+  {key:'elk', label:'Elk / Moose'},
+  {key:'bear', label:'Bear'},
+  {key:'dangerous-game', label:'Dangerous Game (Grizzly & African Big 7)'},
+];
+
+let activeFilter='all', activeGame='', activeIgnition='all', activeWall='all';
+const GLOBAL_MAX_OAL = Math.max(...CARTRIDGES.map(c=>c.dims.oal));
+const ROW_MAX_PX = 190;
+const SCALE = ROW_MAX_PX / GLOBAL_MAX_OAL; // px per mm, consistent across the whole site
+
+/* Bullet nose profile: most cartridges draw a pointed "spitzer" ogive by default,
+   but round-nose (revolver/lever-gun) and flat-nose (wadcutter/tube-magazine) bullets
+   are visibly blunter in real life, so c.nose lets specific cartridges override the tip
+   shape. Returns the path fragments that replace the pointed tip in profileGeometry:
+   `start` runs from the apex down to the left mouth edge, `end` runs from the right
+   mouth edge back to the same apex point (the caller appends "Z" to close the path). */
+function noseTip(cx, bulletW, mouthY, nose){
+  if(nose==='round'){
+    const tipY = mouthY*0.22, mid = tipY + (mouthY-tipY)*0.35;
+    return {
+      start: `M${cx} ${tipY} C ${cx-bulletW*0.28} ${tipY} ${cx-bulletW/2} ${mid} ${cx-bulletW/2} ${mouthY}`,
+      end: `C ${cx+bulletW/2} ${mid} ${cx+bulletW*0.28} ${tipY} ${cx} ${tipY}`
+    };
+  }
+  if(nose==='flat'){
+    const tipY = mouthY*0.13, flatW = bulletW*0.6;
+    return {
+      start: `M${cx-flatW/2} ${tipY} L ${cx-bulletW/2} ${mouthY}`,
+      end: `L ${cx+flatW/2} ${tipY}`
+    };
+  }
+  return { // spitzer (pointed) — default
+    start: `M${cx} 0 C ${cx-bulletW*0.15} ${mouthY*0.35} ${cx-bulletW/2} ${mouthY*0.7} ${cx-bulletW/2} ${mouthY}`,
+    end: `C ${cx+bulletW/2} ${mouthY*0.7} ${cx+bulletW*0.15} ${mouthY*0.35} ${cx} 0`
+  };
+}
+function profileGeometry(c, scale){
+  const d = c.dims;
+  const h = d.oal*scale;
+  const caseH = (d.caseLength!=null ? d.caseLength : d.oal)*scale;
+  const baseW = d.baseDiam*scale;
+  const bulletW = d.bulletDiam*scale;
+  const rimW = (d.rimDiam!=null? d.rimDiam : d.baseDiam)*scale;
+  const shoulderW = (d.shoulderDiam!=null? d.shoulderDiam : d.baseDiam)*scale;
+  const neckW = (d.neckDiam!=null? d.neckDiam : d.bulletDiam)*scale;
+  const maxW = Math.max(baseW, rimW, bulletW, shoulderW, neckW) + 10;
+  const cx = maxW/2;
+
+  let outline='', extras='';
+  if(c.type==='bottleneck'){
+    const mouthY = h - caseH;
+    const shoulderStartY = h - caseH*0.68;
+    const shoulderEndY = h - caseH*0.86;
+    const tip = noseTip(cx, bulletW, mouthY, c.nose);
+    outline = `${tip.start}
+      L ${cx-neckW/2} ${shoulderEndY}
+      L ${cx-baseW/2} ${shoulderStartY}
+      L ${cx-baseW/2} ${h}
+      L ${cx+baseW/2} ${h}
+      L ${cx+baseW/2} ${shoulderStartY}
+      L ${cx+neckW/2} ${shoulderEndY}
+      L ${cx+bulletW/2} ${mouthY}
+      ${tip.end} Z`;
+    extras = `<line x1="${cx-baseW/2}" y1="${h-6}" x2="${cx+baseW/2}" y2="${h-6}"/><circle cx="${cx}" cy="${h-3}" r="${Math.max(2,baseW*0.14)}"/><line x1="${cx-bulletW/2}" y1="${mouthY}" x2="${cx+bulletW/2}" y2="${mouthY}"/>`;
+  } else if(c.type==='straight'){
+    const mouthY = h - caseH;
+    const rimBandH = c.rimmed ? Math.min(5, caseH*0.12) : 0;
+    const tip = noseTip(cx, bulletW, mouthY, c.nose);
+    outline = `${tip.start}
+      L ${cx-baseW/2} ${h-rimBandH}
+      ${c.rimmed? `L ${cx-rimW/2} ${h-rimBandH} L ${cx-rimW/2} ${h} L ${cx+rimW/2} ${h} L ${cx+rimW/2} ${h-rimBandH}` : `L ${cx+baseW/2} ${h}`}
+      L ${cx+baseW/2} ${h-rimBandH}
+      L ${cx+bulletW/2} ${mouthY}
+      ${tip.end} Z`;
+    extras = `<line x1="${cx-baseW/2}" y1="${h-rimBandH-4}" x2="${cx+baseW/2}" y2="${h-rimBandH-4}"/><circle cx="${cx}" cy="${h-4}" r="${Math.max(2,baseW*0.16)}"/><line x1="${cx-bulletW/2}" y1="${mouthY}" x2="${cx+bulletW/2}" y2="${mouthY}"/>`;
+  } else if(c.type==='shell'){
+    const headH = h*0.24;
+    const crimpH = h*0.06;
+    outline = `M${cx-baseW/2} ${crimpH}
+      L ${cx-baseW*0.35} 0
+      L ${cx+baseW*0.35} 0
+      L ${cx+baseW/2} ${crimpH}
+      L ${cx+baseW/2} ${h}
+      L ${cx-baseW/2} ${h}
+      Z`;
+    extras = `<line x1="${cx-baseW/2}" y1="${h-headH}" x2="${cx+baseW/2}" y2="${h-headH}"/>
+      <line x1="${cx-baseW/2}" y1="${h-6}" x2="${cx+baseW/2}" y2="${h-6}"/>
+      <circle cx="${cx}" cy="${h-3}" r="${Math.max(2.5,baseW*0.16)}"/>
+      <line x1="${cx-baseW*0.22}" y1="${crimpH}" x2="${cx}" y2="0"/>
+      <line x1="${cx+baseW*0.22}" y1="${crimpH}" x2="${cx}" y2="0"/>`;
+  }
+  return {outline, extras, h, maxW, cx, baseW, bulletW, rimW, mouthY: h-caseH};
+}
+
+function cartridgeSVG(c, scale){
+  const g = profileGeometry(c, scale);
+  return `<svg width="${g.maxW}" height="${g.h}" viewBox="0 0 ${g.maxW} ${g.h}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="${g.outline}"/>${g.extras}
+  </svg>`;
+}
+
+function dimH(x1,x2,y,label){
+  const tick=6;
+  return `<g class="dim">
+    <line x1="${x1}" y1="${y-tick}" x2="${x1}" y2="${y+tick}"/>
+    <line x1="${x2}" y1="${y-tick}" x2="${x2}" y2="${y+tick}"/>
+    <line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}"/>
+    <polygon points="${x1},${y} ${x1+6},${y-3} ${x1+6},${y+3}"/>
+    <polygon points="${x2},${y} ${x2-6},${y-3} ${x2-6},${y+3}"/>
+    <text x="${(x1+x2)/2}" y="${y-9}" text-anchor="middle">${label}</text>
+  </g>`;
+}
+function dimTick(y1,y2,x){
+  const tick=6;
+  return `<line x1="${x-tick}" y1="${y1}" x2="${x+tick}" y2="${y1}"/>
+    <line x1="${x-tick}" y1="${y2}" x2="${x+tick}" y2="${y2}"/>
+    <line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}"/>
+    <polygon points="${x},${y1} ${x-3},${y1+6} ${x+3},${y1+6}"/>
+    <polygon points="${x},${y2} ${x-3},${y2-6} ${x+3},${y2-6}"/>`;
+}
+/* Drawing is rendered on its side (nose to the left, base/rim to the right) so the
+   full width of the (now much wider) detail sidebar can be used for the case length,
+   and each diameter callout gets its own clear spot instead of stacking on top of
+   one another. Length labels sit above as horizontal dimension lines; diameter
+   measurements get small tick marks on the drawing plus a legend of chips below it,
+   so the numbers never overlap regardless of a cartridge's proportions. */
+function technicalDrawing(c){
+  const scale2 = 480/GLOBAL_MAX_OAL;
+  const g = profileGeometry(c, scale2);
+  const padTop=64, padBottom=16, padLeft=24, padRight=34;
+  const vw = g.h+padLeft+padRight, vh = g.maxW+padTop+padBottom;
+  const rot = `translate(${padLeft}, ${padTop+g.maxW}) rotate(-90)`;
+
+  const tipX = padLeft, baseX = padLeft+g.h, mouthX = padLeft+g.mouthY;
+  const midY = padTop + g.maxW/2;
+
+  let dims = dimH(tipX, baseX, padTop-40, `OAL ${c.dims.oal.toFixed(1)} mm`);
+  if(c.type!=='shell' && c.dims.caseLength){
+    dims += dimH(mouthX, baseX, padTop-18, `Case ${c.dims.caseLength.toFixed(1)} mm`);
+  }
+
+  const bulletX = tipX + Math.max(20, g.mouthY*0.4);
+  let ticks = dimTick(midY-g.bulletW/2, midY+g.bulletW/2, bulletX);
+  ticks += dimTick(midY-g.baseW/2, midY+g.baseW/2, baseX);
+  const hasRim = c.dims.rimDiam!=null && c.dims.rimDiam.toFixed(2)!==c.dims.baseDiam.toFixed(2);
+  if(hasRim){
+    ticks += dimTick(midY-g.rimW/2, midY+g.rimW/2, baseX+14);
+  }
+
+  const bulletLabel = c.type==='shell' ? `Bore \u00d8 ${c.dims.bulletDiam.toFixed(2)} mm` : `Bullet \u00d8 ${c.dims.bulletDiam.toFixed(2)} mm`;
+  const chips = [`<span class="dim-chip">${bulletLabel}</span>`,
+    `<span class="dim-chip">Base \u00d8 ${c.dims.baseDiam.toFixed(2)} mm</span>`];
+  if(hasRim) chips.push(`<span class="dim-chip">Rim \u00d8 ${c.dims.rimDiam.toFixed(2)} mm</span>`);
+
+  const svg = `<svg viewBox="0 0 ${vw} ${vh}" width="${vw}" height="${vh}" xmlns="http://www.w3.org/2000/svg">
+    <g transform="${rot}" fill="none" stroke="#dfe3e6" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+      <path d="${g.outline}"/>${g.extras}
+    </g>
+    <g stroke="#c9a15e" fill="#c9a15e" stroke-width="1" font-family="IBM Plex Mono, monospace" font-size="11">
+      ${dims}
+      ${ticks}
+    </g>
+  </svg>`;
+  return `${svg}<div class="dim-chip-row">${chips.join('')}</div>`;
+}
+
+/* ---------- filtering (all active dimensions combine with AND) ---------- */
+function matchesFilter(c){
+  if(activeFilter!=='all'){
+    if(!c.uses.includes(activeFilter)) return false;
+    if(activeFilter==='hunting' && activeGame && !c.game.includes(activeGame)) return false;
+  }
+  if(activeIgnition!=='all' && c.ignition!==activeIgnition) return false;
+  if(activeWall!=='all'){
+    if(activeWall==='original'){
+      if(c.parent) return false; // has a documented parent case, so it's not an original design
+    } else {
+      const wall = c.type==='bottleneck' ? 'necked' : 'straight'; // shotgun shells count as straight-wall
+      if(wall!==activeWall) return false;
+    }
+  }
+  return true;
+}
+
+function renderPills(){
+  const row=document.getElementById('pillRow');
+  row.innerHTML = MAIN_FILTERS.map(f=>`<button class="pill ${f.key===activeFilter?'active':''}" data-key="${f.key}">${f.label}</button>`).join('');
+  row.querySelectorAll('.pill').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      activeFilter=btn.dataset.key; activeGame='';
+      renderPills(); renderRefine(); renderRows();
+    });
+  });
+}
+function renderIgnitionRow(){
+  const row=document.getElementById('ignitionRow');
+  row.innerHTML = IGNITION_FILTERS.map(f=>`<button class="pill small ${f.key===activeIgnition?'active':''}" data-key="${f.key}">${f.label}</button>`).join('');
+  row.querySelectorAll('.pill').forEach(btn=>{
+    btn.addEventListener('click', ()=>{ activeIgnition=btn.dataset.key; renderIgnitionRow(); renderRows(); });
+  });
+}
+function renderWallRow(){
+  const row=document.getElementById('wallRow');
+  row.innerHTML = WALL_FILTERS.map(f=>`<button class="pill small ${f.key===activeWall?'active':''}" data-key="${f.key}">${f.label}</button>`).join('');
+  row.querySelectorAll('.pill').forEach(btn=>{
+    btn.addEventListener('click', ()=>{ activeWall=btn.dataset.key; renderWallRow(); renderRows(); });
+  });
+}
+function renderRefine(){
+  const wrap=document.getElementById('refineRow');
+  if(activeFilter!=='hunting'){ wrap.classList.add('hidden'); wrap.innerHTML=''; return; }
+  wrap.classList.remove('hidden');
+  wrap.innerHTML = `<select class="refine" id="gameSelect">
+    ${GAME_OPTIONS.map(g=>`<option value="${g.key}" ${g.key===activeGame?'selected':''}>${g.label}</option>`).join('')}
+  </select>${activeGame? '<span class="clear-link" id="clearGame">Clear animal filter</span>':''}`;
+  document.getElementById('gameSelect').addEventListener('change', e=>{ activeGame=e.target.value; renderRefine(); renderRows(); });
+  const clr=document.getElementById('clearGame');
+  if(clr) clr.addEventListener('click', ()=>{ activeGame=''; renderRefine(); renderRows(); });
+}
+
+function renderRows(){
+  const container=document.getElementById('rows');
+  container.innerHTML='';
+  CATS.forEach(cat=>{
+    const items = CARTRIDGES.filter(c=>c.cat===cat.key).sort((a,b)=>a.dims.oal-b.dims.oal);
+    const section=document.createElement('div');
+    section.className='category-row';
+    section.innerHTML = `<div class="category-head"><h2>${cat.label}</h2><span class="category-count">${items.length} rounds</span></div>
+      <div class="cartridge-track"></div>`;
+    const track=section.querySelector('.cartridge-track');
+    items.forEach(c=>{
+      const dimmed = !matchesFilter(c);
+      const el=document.createElement('div');
+      el.className = `cart-item ${dimmed?'dimmed':''}`;
+      el.style.color = dimmed? 'var(--steel-dim)' : 'var(--steel)';
+      el.innerHTML = `<div class="cart-stage" style="height:${ROW_MAX_PX}px">${cartridgeSVG(c, SCALE)}</div><div class="rail"></div><div class="cart-name">${c.name}</div>`;
+      el.addEventListener('mouseenter', e=>showTooltip(e,c));
+      el.addEventListener('mousemove', moveTooltip);
+      el.addEventListener('mouseleave', hideTooltip);
+      el.addEventListener('click', ()=>openDetail(c));
+      track.appendChild(el);
+    });
+    container.appendChild(section);
+  });
+  document.getElementById('totalCount').textContent = CARTRIDGES.length;
+}
+
+const tooltip=document.getElementById('tooltip');
+function showTooltip(e,c){
+  tooltip.innerHTML = `<div class="t-name">${c.name}</div>
+    <div class="t-row"><span>Invented</span><b>${c.year}</b></div>
+    <div class="t-row"><span>Manufactured</span><b>${c.through==='current'? c.year+'\u2013Present' : c.year+'\u2013'+c.through}</b></div>
+    <div class="t-row"><span>Category</span><b>${c.cat}</b></div>`;
+  tooltip.classList.add('show'); moveTooltip(e);
+}
+function moveTooltip(e){
+  const pad=18; let x=e.clientX+pad, y=e.clientY+pad;
+  if(x+210>window.innerWidth) x=e.clientX-210-pad;
+  if(y+110>window.innerHeight) y=e.clientY-110-pad;
+  tooltip.style.left=x+'px'; tooltip.style.top=y+'px';
+}
+function hideTooltip(){ tooltip.classList.remove('show'); }
+
+const overlay=document.getElementById('overlay');
+const panel=document.getElementById('detailPanel');
+function openDetail(c){
+  const yearsLabel = c.through==='current'? `${c.year}\u2013Present` : `${c.year}\u2013${c.through}`;
+  const ballHead = c.ballistics.kind==='shotgun'
+    ? `<tr><th>Range</th><th>Velocity</th></tr>`
+    : `<tr><th>Range</th><th>Velocity (fps)</th><th>Energy (ft-lbs)</th></tr>`;
+  const ballRows = c.ballistics.rows.map(r=>
+    c.ballistics.kind==='shotgun'
+      ? `<tr><td>${r.r}</td><td>${r.v}</td></tr>`
+      : `<tr><td>${r.r}</td><td>${r.v}</td><td>${r.e}</td></tr>`
+  ).join('');
+  const weightsLabel = c.type==='shell' ? 'Common Shot Charges' : 'Common Bullet Weights';
+  const lengthsBlock = c.lengths ? `
+    <div class="section-label">Available Shell Lengths</div>
+    <div class="tag-list">${c.lengths.map(l=>`<span class="tag-chip weight">${l}</span>`).join('')}</div>` : '';
+
+  document.getElementById('detailBody').innerHTML = `
+    <div class="cat-tag">${c.cat}</div>
+    <h3>${c.name}${c.aka ? ` <span class="aka-tag">a.k.a. (${c.aka})</span>` : ''}</h3>
+    <div class="years-line">Invented ${c.year}</div>
+    <div class="years-line">Original Manufacturer: ${c.origMfr}</div>
+    <div class="years-line">Parent Cartridge: ${c.parent || 'Original Design'}</div>
+    <div class="years-line">Manufactured ${yearsLabel}</div>
+
+    <div class="drawing-wrap">${technicalDrawing(c)}</div>
+    <div class="drawing-note">To-scale profile &amp; nominal SAAMI/CIP reference dimensions. Internal case geometry is illustrative.</div>
+
+    <div class="section-label">${weightsLabel}</div>
+    <div class="tag-list">${c.weights.map(w=>`<span class="tag-chip weight">${w}</span>`).join('')}</div>
+    ${lengthsBlock}
+    <div class="section-label">Typical Ballistics &mdash; ${c.ballistics.load}</div>
+    <table class="ballistics"><thead>${ballHead}</thead><tbody>${ballRows}</tbody></table>
+
+    <div class="section-label">Current Manufacturers</div>
+    <div class="tag-list">${c.manufacturers.map(m=>`<span class="tag-chip">${m}</span>`).join('')}</div>
+
+    <div class="section-label">Notable Firearms (Past &amp; Present)</div>
+    <div class="tag-list">${c.firearms.map(f=>`<span class="tag-chip">${f}</span>`).join('')}</div>
+
+    <div class="section-label">History</div>
+    <div class="history-text">${c.history}</div>
+  `;
+  overlay.classList.add('show'); panel.classList.add('show');
+}
+function closeDetail(){ overlay.classList.remove('show'); panel.classList.remove('show'); }
+overlay.addEventListener('click', closeDetail);
+document.getElementById('closeDetail').addEventListener('click', closeDetail);
+
+renderPills(); renderIgnitionRow(); renderWallRow(); renderRefine(); renderRows();
+</script>
+</body>
+</html>
